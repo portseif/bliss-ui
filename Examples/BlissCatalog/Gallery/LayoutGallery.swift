@@ -63,6 +63,9 @@ extension Gallery {
                 }
             }
         },
+        GalleryEntry("infinite-canvas", width: 640, height: 360) {
+            GalleryInfiniteCanvas()
+        },
         GalleryEntry("resizable-split", width: 560, height: 260) {
             GalleryResizableSplit()
         },
@@ -217,6 +220,36 @@ private struct GalleryResizableSplit: View {
             .padding(Spacing.lg)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color.contentAreaBackground)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: Sizing.radiusLarge, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: Sizing.radiusLarge, style: .continuous)
+                .strokeBorder(Color.menuBorder, lineWidth: 1)
+        }
+    }
+}
+
+/// The canvas demo's screens at rest, one selected, with the zoom control.
+private struct GalleryInfiniteCanvas: View {
+    @State private var viewport = CanvasViewport(offset: CGSize(width: 170, height: 34), scale: 0.25)
+
+    var body: some View {
+        let screens = CatalogCanvasScreen.samples
+        InfiniteCanvas(viewport: $viewport) {
+            ForEach(screens) { screen in
+                CatalogCanvasCard(screen: screen, scale: viewport.scale, isSelected: screen.id == 2)
+                    .canvasFrame(screen.rect)
+                Text(verbatim: screen.title)
+                    .font(Typography.captionSmall)
+                    .foregroundStyle(screen.id == 2 ? Color.accentText : Color.secondary)
+                    .padding(.bottom, Spacing.xxs)
+                    .canvasPosition(screen.rect.origin, anchor: .bottomLeading)
+            }
+        }
+        .overlay(alignment: .bottomLeading) {
+            CanvasZoomControl(viewport: $viewport, viewportSize: CGSize(width: 600, height: 320),
+                              contentBounds: CatalogCanvasScreen.bounds(of: screens))
+                .padding(Spacing.md)
         }
         .clipShape(RoundedRectangle(cornerRadius: Sizing.radiusLarge, style: .continuous))
         .overlay {

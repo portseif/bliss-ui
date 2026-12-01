@@ -448,6 +448,10 @@ Not pictured, because they're separate panels rather than part of the window: `.
     <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/components/resizable-split-dark.webp"><img src="docs/images/components/resizable-split-light.webp" alt="Resizable split" width="420"></picture><br><b>Resizable split</b><br><code>ResizableSplit</code><br><sub>Two panes and a divider you drag, nudge with the arrow keys or double-click to reset; the width is clamped and can persist.</sub></td>
     <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/components/code-block-dark.webp"><img src="docs/images/components/code-block-light.webp" alt="Code block" width="390"></picture><br><b>Code block</b><br><code>CodeBlock</code><br><sub>A read-only snippet in the editor's colors, with line numbers and a copy button; long lines scroll sideways.</sub></td>
   </tr>
+  <tr>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/components/infinite-canvas-dark.webp"><img src="docs/images/components/infinite-canvas-light.webp" alt="Infinite canvas" width="420"></picture><br><b>Infinite canvas</b><br><code>InfiniteCanvas</code> · <code>CanvasViewport</code> · <code>CanvasZoomControl</code><br><sub>A board that pans on two-finger scroll and zooms around the pointer. Content sits in canvas coordinates, the dot grid thins out as you zoom away, and the zoom control fits everything in one click.</sub></td>
+    <td width="50%"></td>
+  </tr>
 </table>
 
 </details>

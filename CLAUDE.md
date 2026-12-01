@@ -34,6 +34,7 @@ Sources/BlissUI/
 └── Components/
     ├── Actions/     ActionBar, HoverIconButton, quick-action menu rows
     ├── Calendar/    MonthCalendar, DatePickerField, DateRangePickerField, DateRangeCalendar, TimeField
+    ├── Canvas/      InfiniteCanvas, CanvasViewport, CanvasDotGrid, CanvasZoomControl
     ├── Data/        ProgressBar, ProgressRing, UsageBar, TickStrip, ChangeBlocks, Sparkline, CommitGraph, TimeSeriesChart, BarChart, StatCard
     ├── Display/     Badge, EmptyState, ThinkingSpinner, InfoButton, PathHoverChip, SlidingNumber, StatusPill, KeyHintPill, Timeline, Carousel, MarkdownView, …
     ├── Feedback/    Banner, DisclosureSection, ConfirmationSheet, skeleton loading
@@ -163,6 +164,10 @@ Tight and quiet: `radiusMedium` corners, a 12pt label on 12pt side padding, hair
 - `Sidebar(selection:isCollapsed:)` with `SidebarSection`, `SidebarRow` (icon, count badge, ⌘-number hint while ⌘ is held) and `SidebarFilterRow` (dot or custom icon). Collapsed, rows keep their icon (title in a tooltip, count as a dot) and the caller sizes it to `Sizing.sidebarCollapsedWidth`; `SidebarToggleButton` flips it on `Animations.pane`. The title and accessory stay mounted at width 0, so a focused row keeps its focus.
 - `OutlineList(items, children:, selection:, expanded:) { row }` — a tree with chevrons and one indent per level; expansion is the caller's `Set`. One Tab stop with a roving row: ↑↓ move, → opens or steps in, ← closes or steps out, Space / Return selects.
 - `.slideoutPanel(isPresented:title:edge:width:)` — stays mounted, slides on `Animations.pane` in / `exit` out (fades under Reduce Motion), a click outside or Esc closes it. Not keyboard-modal.
+
+### Canvas
+
+`InfiniteCanvas(viewport: $viewport, isNavigationEnabled:) { content } background: { viewport in … }` is a board that pans and zooms without end. Two-finger scroll pans, and pinch or ⌘/⌃-scroll zooms around the pointer, through a local event monitor (`CanvasNavigationMonitor`) because SwiftUI has no scroll-wheel gesture for a free canvas: it only acts on events inside the canvas, never takes clicks, and stands down with `isNavigationEnabled: false` while a panel or modal over the canvas should get the scroll. Children are placed through `CanvasContentLayout`, so hit testing and popover anchors match the screen: `.canvasFrame(rect)` offers a child the rect's size at the current zoom, `.canvasPosition(point, anchor:)` pins it at its own size (it moves but doesn't scale). The viewport is a value the app keeps and persists (`CanvasViewport`: `offset`, `scale`, `scaleRange`; `pan`, `zoom(by:anchoredAt:)`, `zoom(to:anchoredAt:)`, `fit(_:in:)`, `isVisible(_:in:)` to cull, and conversions both ways), and gestures on content are the app's, in the `.infiniteCanvas` coordinate space. The background closure gets the viewport and defaults to `CanvasDotGrid` (one path of dots on a 24-unit canvas grid that drops every other line below 14pt apart); a click or drag on empty canvas belongs on a clear, content-shaped overlay there. `CanvasZoomControl(viewport:viewportSize:contentBounds:showsShortcuts:)` is the "− 26% +" panel card, zooming around the view's middle; its menu has Zoom to fit (when `contentBounds` is set), 50% and 100%, and `showsShortcuts` only draws key caps for keys the app binds itself.
 
 ### Forms & feedback
 

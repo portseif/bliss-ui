@@ -16,6 +16,7 @@ struct LayoutPage: View {
             AvatarStackDemo()
             PersonRowDemo()
             KanbanDemo()
+            InfiniteCanvasDemo()
             ResizableSplitDemo()
             BreadcrumbsDemo()
             InspectorSplitDemo()
@@ -85,6 +86,128 @@ private struct CodeBlockDemo: View {
 }
 
 // MARK: - Resizable split
+
+// MARK: - Infinite canvas
+
+/// A screen on the canvas demo: a stand-in page drawn at its canvas size.
+struct CatalogCanvasScreen: Identifiable {
+    let id: Int
+    let title: String
+    var rect: CGRect
+    let tint: Color
+
+    static var samples: [CatalogCanvasScreen] {
+        [
+            CatalogCanvasScreen(id: 1, title: "Home", rect: CGRect(x: 0, y: 0, width: 720, height: 480), tint: Info.info500),
+            CatalogCanvasScreen(id: 2, title: "Pricing", rect: CGRect(x: 840, y: 0, width: 720, height: 480), tint: Success.success500),
+            CatalogCanvasScreen(id: 3, title: "Checkout", rect: CGRect(x: 0, y: 620, width: 720, height: 480), tint: Warning.warning500),
+            CatalogCanvasScreen(id: 4, title: "Receipt", rect: CGRect(x: 840, y: 620, width: 360, height: 560), tint: Purple.purple400),
+        ]
+    }
+
+    static func bounds(of screens: [CatalogCanvasScreen]) -> CGRect {
+        screens.dropFirst().reduce(screens.first?.rect ?? .zero) { $0.union($1.rect) }
+    }
+}
+
+/// A card on the canvas: a stand-in page laid out at its canvas size, then scaled to
+/// the zoom, the way a design tool draws a frame.
+struct CatalogCanvasCard: View {
+    let screen: CatalogCanvasScreen
+    let scale: CGFloat
+    var isSelected = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.xl) {
+            HStack(spacing: Spacing.md) {
+                RoundedRectangle(cornerRadius: Sizing.radiusMedium).fill(screen.tint).frame(width: 36, height: 36)
+                Text(verbatim: screen.title).font(Typography.displaySmall)
+                Spacer()
+            }
+            ForEach(0..<3, id: \.self) { _ in
+                RoundedRectangle(cornerRadius: Sizing.radiusMedium).fill(Color.restingFill).frame(height: 72)
+            }
+        }
+        .padding(Spacing.xxl)
+        .frame(width: screen.rect.width, height: screen.rect.height, alignment: .topLeading)
+        .scaleEffect(scale, anchor: .topLeading)
+        .frame(width: screen.rect.width * scale, height: screen.rect.height * scale, alignment: .topLeading)
+        .background(Color.controlBackground)
+        .clipShape(.rect(cornerRadius: Sizing.radiusLarge))
+        .overlay {
+            RoundedRectangle(cornerRadius: Sizing.radiusLarge)
+                .strokeBorder(isSelected ? Color.accent : Color.menuBorder, lineWidth: isSelected ? 2 : 1)
+        }
+    }
+}
+
+private struct InfiniteCanvasDemo: View {
+    @State private var screens = CatalogCanvasScreen.samples
+    @State private var viewport = CanvasViewport(offset: CGSize(width: 48, height: 56), scale: 0.3)
+    @State private var viewportSize = CGSize.zero
+    @State private var selectedID: Int?
+    @State private var drag: (id: Int, offset: CGSize)?
+
+    var body: some View {
+        DemoBlock(title: "Infinite canvas") {
+            Text("Scroll with two fingers to pan; pinch or ⌘-scroll to zoom around the pointer. Drag a card to move it, click empty canvas to deselect, and click the zoom level for Zoom to fit.")
+                .font(Typography.bodySmall)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            InfiniteCanvas(viewport: $viewport) {
+                ForEach(screens) { screen in
+                    let rect = displayedRect(screen)
+                    CatalogCanvasCard(screen: screen, scale: viewport.scale, isSelected: selectedID == screen.id)
+                        .onTapGesture { selectedID = screen.id }
+                        .gesture(moveGesture(screen))
+                        .canvasFrame(rect)
+                    Text(verbatim: screen.title)
+                        .font(Typography.captionSmall)
+                        .foregroundStyle(selectedID == screen.id ? Color.accentText : Color.secondary)
+                        .padding(.bottom, Spacing.xxs)
+                        .canvasPosition(rect.origin, anchor: .bottomLeading)
+                }
+            } background: { viewport in
+                CanvasDotGrid(viewport: viewport)
+                    .overlay {
+                        Color.clear.contentShape(.rect).onTapGesture { selectedID = nil }
+                    }
+            }
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { viewportSize = $0 }
+            .overlay(alignment: .bottomLeading) {
+                CanvasZoomControl(viewport: $viewport, viewportSize: viewportSize, contentBounds: CatalogCanvasScreen.bounds(of: screens))
+                    .padding(Spacing.md)
+            }
+            .frame(height: 360)
+            .clipShape(RoundedRectangle(cornerRadius: Sizing.radiusLarge, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: Sizing.radiusLarge, style: .continuous)
+                    .strokeBorder(Color.menuBorder, lineWidth: 1)
+            }
+        }
+    }
+
+    private func displayedRect(_ screen: CatalogCanvasScreen) -> CGRect {
+        guard let drag, drag.id == screen.id else { return screen.rect }
+        return screen.rect.offsetBy(dx: drag.offset.width, dy: drag.offset.height)
+    }
+
+    /// Drags in canvas units, so the card stays under the pointer at any zoom; the move
+    /// commits on release.
+    private func moveGesture(_ screen: CatalogCanvasScreen) -> some Gesture {
+        DragGesture(minimumDistance: 3, coordinateSpace: .infiniteCanvas)
+            .onChanged { value in
+                selectedID = screen.id
+                drag = (screen.id, CGSize(width: value.translation.width / viewport.scale, height: value.translation.height / viewport.scale))
+            }
+            .onEnded { _ in
+                if let drag, let index = screens.firstIndex(where: { $0.id == drag.id }) {
+                    screens[index].rect = screens[index].rect.offsetBy(dx: drag.offset.width, dy: drag.offset.height)
+                }
+                drag = nil
+            }
+    }
+}
 
 private struct ResizableSplitDemo: View {
     @State private var splitWidth: CGFloat = 220

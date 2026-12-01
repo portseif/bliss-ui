@@ -6,6 +6,7 @@ All notable changes to BlissUI. The format follows [Keep a Changelog](https://ke
 
 ### Added
 
+- `InfiniteCanvas`, a board that pans and zooms without end. Two-finger scroll pans, and pinch or ⌘/⌃-scroll zooms around the pointer. Children go where `.canvasFrame(_:)` (a canvas rect that scales with the zoom) or `.canvasPosition(_:anchor:)` (a canvas point, at the child's own size) puts them. The viewport is a value the app keeps (`CanvasViewport`: pan, zoom around a point, fit a rect, convert between canvas and screen, test visibility), gestures on content stay the app's in the `.infiniteCanvas` coordinate space, and `background:` replaces the `CanvasDotGrid`. `CanvasZoomControl` is the "− 26% +" card with Zoom to fit, 50% and 100%.
 - `Color.accentText`, the accent for text and glyphs drawn in it. In light mode a light accent (a pale green or yellow) is darkened, keeping its hue, until it reads at the theme's `minimumStatusContrast` on the content and window backgrounds. An accent that already reads, and every accent in dark mode, is unchanged.
 
 ### Fixed
