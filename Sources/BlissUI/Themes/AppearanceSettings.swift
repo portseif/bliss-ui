@@ -200,10 +200,10 @@ public struct AppearanceSettings: View {
                             .font(Typography.labelTinySemibold)
                             .rotationEffect(.degrees(showsAdvanced ? 90 : 0))
                     }
-                    .foregroundStyle(Color.textSecondary)
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(FocusablePlainButtonStyle(cornerRadius: Sizing.radiusSmall, outset: Spacing.ringOutset))
+                // A ghost button: the hover fill shows it's a control, and the label stays
+                // lined up with the sections' edge.
+                .buttonStyle(GhostButtonStyle(compact: true, hugsLabel: true))
                 .accessibilityValue(showsAdvanced ? Text("Expanded", bundle: .module) : Text("Collapsed", bundle: .module))
 
                 Spacer()
