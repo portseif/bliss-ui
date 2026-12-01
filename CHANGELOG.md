@@ -4,6 +4,25 @@ All notable changes to BlissUI. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+## [2.7.0] — 2026-12-01
+
+Text that fades and loops where it doesn't fit, even edges on the zoom control, and cards that keep their content while they lift.
+
+### Added
+
+- `MarqueeText`, one line of text that fades out at its trailing edge when it doesn't fit, instead of ending in "…", and runs like a ticker while it's hovered (or while `isActive`, for a row that tracks its own hover): the line moves left with a second copy following a gap behind it, and loops until the pointer leaves. It takes the space a one-line `Text` would. Under Reduce Motion it only fades.
+
+### Changed
+
+- `QuickActionMenuItem`'s title is a `MarqueeText`: a title that doesn't fit fades out and loops while the row is pointed at or has the keys, instead of ending in "…". Titles that fit look the same.
+- `CanvasZoomControl` keeps one 3pt (`Spacing.insetSpacing`) gap on every edge. Its card padded all four sides while the − and + buttons padded their own sides too, so the sides got 6pt and the top and bottom 3pt.
+- `InfiniteCanvas`'s scroll and pinch monitor is a zero-size view told the canvas's size, so no AppKit view covers the canvas's content.
+- `AppearanceSettings`' Advanced toggle is a ghost button.
+
+### Fixed
+
+- Changing a view's `.elevation` tier (a card lifting while it's dragged) no longer replaces the view underneath. Each tier was its own view structure, so switching reset the content's state, and an image loaded into `@State` went blank for a frame.
+
 ## [2.6.1] — 2026-12-01
 
 A smaller zoom level and an evenly inset message composer.
@@ -242,7 +261,8 @@ The first tagged release — the StackMe component set, extracted into a package
 - The library's own strings in 10 languages (de, en, es, fr, it, ja, ko, pt-BR, ru, zh-Hans).
 - `BlissCatalog`, a demo app of every component built on the public API, and `scripts/screenshots.sh`, which regenerates the README images from it.
 
-[Unreleased]: https://github.com/portseif/bliss-ui/compare/2.6.1...HEAD
+[Unreleased]: https://github.com/portseif/bliss-ui/compare/2.7.0...HEAD
+[2.7.0]: https://github.com/portseif/bliss-ui/releases/tag/2.7.0
 [2.6.1]: https://github.com/portseif/bliss-ui/releases/tag/2.6.1
 [2.6.0]: https://github.com/portseif/bliss-ui/releases/tag/2.6.0
 [2.5.0]: https://github.com/portseif/bliss-ui/releases/tag/2.5.0
