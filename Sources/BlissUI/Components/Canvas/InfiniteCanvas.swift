@@ -38,6 +38,8 @@ public struct InfiniteCanvas<Content: View, Background: View>: View {
     private let content: Content
     private let background: (CanvasViewport) -> Background
 
+    @State private var canvasSize: CGSize = .zero
+
     /// - Parameters:
     ///   - viewport: Where the canvas is looking. Scrolling and pinching change it.
     ///   - isNavigationEnabled: Off while something floats over the canvas that should
@@ -67,12 +69,19 @@ public struct InfiniteCanvas<Content: View, Background: View>: View {
         }
         .clipped()
         .coordinateSpace(.infiniteCanvas)
-        .background {
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { canvasSize = $0 }
+        .background(alignment: .topLeading) {
+            // A zero-size view at the canvas's top-leading corner, told the canvas's size.
+            // Spread over the canvas, an AppKit view would sit above all of SwiftUI's
+            // content and reset a `.pointerStyle` set on it (a hand for panning) to the
+            // arrow as soon as the pointer moved.
             CanvasNavigationMonitor(
                 isEnabled: isNavigationEnabled,
+                canvasSize: canvasSize,
                 onPan: { delta in viewport.pan(by: delta) },
                 onZoom: { factor, anchor in viewport.zoom(by: factor, anchoredAt: anchor) }
             )
+            .frame(width: 0, height: 0)
         }
     }
 }
@@ -153,9 +162,12 @@ struct CanvasContentLayout: Layout {
 
 /// Pans on two-finger scroll and zooms on ⌘/⌃-scroll and pinch. SwiftUI has no
 /// scroll-wheel gesture for a free canvas, so this watches the window's events while
-/// they land inside the canvas, and goes away with the view. It never takes clicks.
+/// they land inside the canvas, and goes away with the view. It never takes clicks,
+/// and it's a zero-size view at the canvas's top-leading corner that's told the
+/// canvas's size, so it never covers the canvas either.
 struct CanvasNavigationMonitor: NSViewRepresentable {
     var isEnabled: Bool
+    var canvasSize: CGSize
     var onPan: (CGSize) -> Void
     var onZoom: (CGFloat, CGPoint) -> Void
 
@@ -175,12 +187,15 @@ struct CanvasNavigationMonitor: NSViewRepresentable {
 
     private func update(_ view: MonitorView) {
         view.isEnabled = isEnabled
+        view.canvasSize = canvasSize
         view.onPan = onPan
         view.onZoom = onZoom
     }
 
     final class MonitorView: NSView {
         var isEnabled = true
+        /// The canvas this view sits at the top-leading corner of.
+        var canvasSize: CGSize = .zero
         var onPan: (CGSize) -> Void = { _ in }
         var onZoom: (CGFloat, CGPoint) -> Void = { _, _ in }
         private var monitor: Any?
@@ -207,8 +222,9 @@ struct CanvasNavigationMonitor: NSViewRepresentable {
 
         private func handle(_ event: NSEvent) -> NSEvent? {
             guard isEnabled, let window, event.window === window else { return event }
+            // Flipped, and at the canvas's corner: this is the point in canvas view space.
             let location = convert(event.locationInWindow, from: nil)
-            guard bounds.contains(location) else { return event }
+            guard CGRect(origin: .zero, size: canvasSize).contains(location) else { return event }
 
             switch event.type {
             case .scrollWheel:
