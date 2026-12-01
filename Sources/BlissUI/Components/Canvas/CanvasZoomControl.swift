@@ -57,7 +57,9 @@ public struct CanvasZoomControl: View {
             zoomButton(String(localized: "Zoom in", bundle: .module), symbol: "plus", shortcut: "⌘=",
                        factor: CanvasZoomMetrics.stepInFactor)
         }
-        .padding(Spacing.insetSpacing)
+        // The − and + buttons pad their own sides by `insetSpacing`, so the card adds it only
+        // above and below: the same gap on every edge.
+        .padding(.vertical, Spacing.insetSpacing)
         .background(Color.controlBackground, in: .rect(cornerRadius: Sizing.radiusLarge))
         .overlay { RoundedRectangle(cornerRadius: Sizing.radiusLarge).strokeBorder(Color.menuBorder, lineWidth: 1) }
         .elevation(.panel)
