@@ -44,7 +44,7 @@ public struct CanvasZoomControl: View {
             Button {
                 isMenuPresented.toggle()
             } label: {
-                SlidingNumber(value: percent, size: .small, suffix: "%")
+                SlidingNumber(value: percent, font: Typography.labelMedium, suffix: "%")
                     .frame(minWidth: Sizing.controlLarge)
             }
             .buttonStyle(FocusablePlainButtonStyle())
