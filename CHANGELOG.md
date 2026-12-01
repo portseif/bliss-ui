@@ -4,6 +4,10 @@ All notable changes to BlissUI. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+## [2.6.0] — 2026-12-01
+
+An infinite canvas, an accent color for text, and sheets and toasts that stay in their own window.
+
 ### Added
 
 - `InfiniteCanvas`, a board that pans and zooms without end. Two-finger scroll pans, and pinch or ⌘/⌃-scroll zooms around the pointer. Children go where `.canvasFrame(_:)` (a canvas rect that scales with the zoom) or `.canvasPosition(_:anchor:)` (a canvas point, at the child's own size) puts them. The viewport is a value the app keeps (`CanvasViewport`: pan, zoom around a point, fit a rect, convert between canvas and screen, test visibility), gestures on content stay the app's in the `.infiniteCanvas` coordinate space, and `background:` replaces the `CanvasDotGrid`. `CanvasZoomControl` is the "− 26% +" card with Zoom to fit, 50% and 100%.
@@ -225,7 +229,8 @@ The first tagged release — the StackMe component set, extracted into a package
 - The library's own strings in 10 languages (de, en, es, fr, it, ja, ko, pt-BR, ru, zh-Hans).
 - `BlissCatalog`, a demo app of every component built on the public API, and `scripts/screenshots.sh`, which regenerates the README images from it.
 
-[Unreleased]: https://github.com/portseif/bliss-ui/compare/2.5.0...HEAD
+[Unreleased]: https://github.com/portseif/bliss-ui/compare/2.6.0...HEAD
+[2.6.0]: https://github.com/portseif/bliss-ui/releases/tag/2.6.0
 [2.5.0]: https://github.com/portseif/bliss-ui/releases/tag/2.5.0
 [2.4.1]: https://github.com/portseif/bliss-ui/releases/tag/2.4.1
 [2.4.0]: https://github.com/portseif/bliss-ui/releases/tag/2.4.0
