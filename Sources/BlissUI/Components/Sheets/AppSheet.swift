@@ -172,6 +172,24 @@ final class AppSheetPresenter {
         hostWindows.unregister(hostID: hostID)
     }
 
+    /// Whether a sheet covers a view in window `windowNumber`: any open sheet covers the
+    /// window's own content (`sheetID` nil), and a sheet stacked above covers one inside
+    /// sheet `sheetID`. A sheet that's closing covers nothing.
+    func covers(viewInSheet sheetID: UUID?, windowNumber: Int) -> Bool {
+        let openSheetIDs = hostWindows.hostIDs(inWindowNumber: windowNumber).flatMap { hostID in
+            entries(forHostID: hostID, windowNumber: windowNumber).filter { !$0.isDismissing }.map(\.id)
+        }
+        return Self.covers(viewInSheet: sheetID, openSheetIDs: openSheetIDs)
+    }
+
+    /// The rule itself, apart from the windows, so it can be tested. `openSheetIDs` are
+    /// bottom first.
+    static func covers(viewInSheet sheetID: UUID?, openSheetIDs: [UUID]) -> Bool {
+        guard let sheetID else { return !openSheetIDs.isEmpty }
+        guard let index = openSheetIDs.firstIndex(of: sheetID) else { return false }
+        return index < openSheetIDs.count - 1
+    }
+
     /// The sheets one host draws, bottom first.
     func entries(forHostID hostID: UUID, windowNumber: Int?) -> [Entry] {
         let hostedWindowNumbers = hostWindows.windowNumbers

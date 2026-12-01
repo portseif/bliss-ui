@@ -4,6 +4,10 @@ All notable changes to BlissUI. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Fixed
+
+- A right-click menu (`.blissContextMenu`, `.onSecondaryClick`) no longer opens for a view behind an open app sheet. Its event monitor saw the whole window and only checked the view's bounds, so right-clicking inside a sheet opened the menu of whatever was under it. A view inside a sheet still gets its menu unless another sheet is stacked over it.
+
 ## [2.7.0] — 2026-12-01
 
 Text that fades and loops where it doesn't fit, even edges on the zoom control, and cards that keep their content while they lift.

@@ -21,6 +21,11 @@ struct OverlayHostWindows {
         windowNumberByHostID[hostID]
     }
 
+    /// The hosts in one window.
+    func hostIDs(inWindowNumber windowNumber: Int) -> [UUID] {
+        windowNumberByHostID.compactMap { $0.value == windowNumber ? $0.key : nil }
+    }
+
     mutating func register(hostID: UUID, windowNumber: Int) {
         windowNumberByHostID[hostID] = windowNumber
     }

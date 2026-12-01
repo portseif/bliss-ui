@@ -46,6 +46,18 @@ import Testing
         return entry
     }
 
+    @Test func openSheetsCoverWhatsBehindThem() {
+        let lower = UUID()
+        let upper = UUID()
+        // The window's own content: covered by any open sheet.
+        #expect(AppSheetPresenter.covers(viewInSheet: nil, openSheetIDs: [lower]))
+        #expect(!AppSheetPresenter.covers(viewInSheet: nil, openSheetIDs: []))
+        // Inside a sheet: covered only by one stacked above it.
+        #expect(AppSheetPresenter.covers(viewInSheet: lower, openSheetIDs: [lower, upper]))
+        #expect(!AppSheetPresenter.covers(viewInSheet: upper, openSheetIDs: [lower, upper]))
+        #expect(!AppSheetPresenter.covers(viewInSheet: UUID(), openSheetIDs: [lower]))
+    }
+
     @Test func sheetBelongsToTheHostItWasPresentedUnder() {
         let boardHost = UUID()
         let settingsHost = UUID()

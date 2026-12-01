@@ -4,8 +4,9 @@
 //
 //  Detects right-click / control-click on a SwiftUI view via a window-level
 //  NSEvent monitor. The monitor fires on `.rightMouseDown` and checks whether
-//  the cursor was inside the view's frame; if so, the action runs and the
-//  event is consumed (returning nil from the monitor closure).
+//  the cursor was inside the view's frame and no app sheet sits over the view;
+//  if so, the action runs and the event is consumed (returning nil from the
+//  monitor closure).
 //
 //  This approach works around SwiftUI's hit-testing eating right-click events
 //  before they reach an `NSClickGestureRecognizer` — used to trigger custom
@@ -18,16 +19,22 @@ import SwiftUI
 struct SecondaryClickGesture: NSViewRepresentable {
     let action: (NSPoint) -> Void
     var anchor: SecondaryClickAnchor? = nil
+    /// The app sheet the view is in, nil for the window's own content. A sheet
+    /// over the view keeps the click: the monitor sees the whole window, and the
+    /// sheet's scrim and card are SwiftUI views AppKit can't hit-test past.
+    var sheetID: UUID? = nil
 
     func makeNSView(context: Context) -> NSView {
         let view = MonitorHostView()
         view.action = action
+        view.sheetID = sheetID
         anchor?.view = view
         return view
     }
 
     func updateNSView(_ nsView: NSView, context: Context) {
         (nsView as? MonitorHostView)?.action = action
+        (nsView as? MonitorHostView)?.sheetID = sheetID
     }
 
     /// Transparent NSView that installs a window-level event monitor on
@@ -38,6 +45,7 @@ struct SecondaryClickGesture: NSViewRepresentable {
     /// action so a popup menu can be positioned at the cursor.
     private final class MonitorHostView: NSView {
         var action: ((NSPoint) -> Void)?
+        var sheetID: UUID?
         private var monitor: Any?
 
         override func viewDidMoveToWindow() {
@@ -54,7 +62,8 @@ struct SecondaryClickGesture: NSViewRepresentable {
                 if event.type == .leftMouseDown && !event.modifierFlags.contains(.control) { return event }
 
                 let locationInView = self.convert(event.locationInWindow, from: nil)
-                if self.bounds.contains(locationInView) {
+                if self.bounds.contains(locationInView),
+                   !AppSheetPresenter.shared.covers(viewInSheet: self.sheetID, windowNumber: window.windowNumber) {
                     let screenRect = window.convertToScreen(
                         NSRect(origin: event.locationInWindow, size: .zero)
                     )
@@ -106,13 +115,15 @@ private struct SecondaryClickModifier: ViewModifier {
     let action: (NSPoint) -> Void
 
     @State private var anchor = SecondaryClickAnchor()
+    /// Says which app sheet, if any, the view is in.
+    @Environment(\.appSheetDismiss) private var sheetDismiss
 
     /// ⇧F10, the context-menu key on other platforms (and in apps like VS Code).
     private static let f10 = KeyEquivalent(Character(UnicodeScalar(NSF10FunctionKey)!))
 
     func body(content: Content) -> some View {
         content
-            .background { SecondaryClickGesture(action: action, anchor: anchor) }
+            .background { SecondaryClickGesture(action: action, anchor: anchor, sheetID: sheetDismiss.sheetID) }
             // The keyboard way in: while this view or something in it has focus,
             // ⌃Return or ⇧F10 opens the menu under its leading edge. A plain
             // Return passes on (to the focused control or the sheet).
