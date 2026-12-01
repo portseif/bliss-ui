@@ -47,7 +47,8 @@ public struct ComposerAttachment: Identifiable, Hashable, Sendable {
 /// ⇧Return inserts a newline. Pass `attachments: nil` for a composer without
 /// attachments: the chips row and the attach button both go. The bar's
 /// buttons are `Sizing.controlDefault` tall: a toolbar action goes in a
-/// regular `ToolbarIconButtonStyle()`.
+/// regular `ToolbarIconButtonStyle()`. The text, the chips and the bar's
+/// buttons all sit `Spacing.sm` in from the box's edge.
 public struct MessageComposer<Toolbar: View>: View {
     private let title: LocalizedStringResource
     @Binding private var text: String
@@ -58,6 +59,7 @@ public struct MessageComposer<Toolbar: View>: View {
     private let monospaced: Bool
     private let sendsOnReturn: Bool
     private let isSending: Bool
+    private let cornerRadius: CGFloat?
     private let onSend: () -> Void
     private let onAttach: (() -> Void)?
     private let toolbar: Toolbar
@@ -77,6 +79,9 @@ public struct MessageComposer<Toolbar: View>: View {
     ///   - sendsOnReturn: Return sends and ⇧Return types a newline. Off, Return
     ///     types a newline and ⌘Return sends (a comment box).
     ///   - isSending: Puts the send button in its loading state.
+    ///   - cornerRadius: The box's corners, replacing the ones `controlShape`
+    ///     gives. Inside a rounded card, pass the card's radius less the gap
+    ///     around the composer so the two corners are concentric.
     ///   - onSend: Return (or ⌘Return), or the send button.
     ///   - onAttach: The attach button (a file picker, a drop panel).
     ///   - toolbar: Extra actions between the attach button and the send button.
@@ -90,6 +95,7 @@ public struct MessageComposer<Toolbar: View>: View {
         monospaced: Bool = false,
         sendsOnReturn: Bool = true,
         isSending: Bool = false,
+        cornerRadius: CGFloat? = nil,
         onSend: @escaping () -> Void,
         onAttach: (() -> Void)? = nil,
         @ViewBuilder toolbar: () -> Toolbar
@@ -103,6 +109,7 @@ public struct MessageComposer<Toolbar: View>: View {
         self.monospaced = monospaced
         self.sendsOnReturn = sendsOnReturn
         self.isSending = isSending
+        self.cornerRadius = cornerRadius
         self.onSend = onSend
         self.onAttach = onAttach
         self.toolbar = toolbar()
@@ -113,13 +120,19 @@ public struct MessageComposer<Toolbar: View>: View {
     }
 
     public var body: some View {
+        let hasChips = attachments.map { !$0.wrappedValue.isEmpty } ?? false
+        let inset = MessageComposerMetrics.inset
         VStack(alignment: .leading, spacing: Spacing.xxs) {
-            if let attachments, !attachments.wrappedValue.isEmpty {
+            if let attachments, hasChips {
                 attachmentChips(attachments)
+                    .padding([.horizontal, .top], inset)
             }
 
+            // The editor already insets its text by `textInset`; this pads it the rest of the way.
             TextArea(title, text: $text, prompt: prompt, lineLimit: lineLimit, characterLimit: characterLimit, monospaced: monospaced)
                 .embedded(onFocusChange: { isFocused = $0 }, onReturn: handleReturn, onCommandReturn: send)
+                .padding(.horizontal, inset - TextAreaEditor.textInset.width)
+                .padding(.top, hasChips ? 0 : inset - TextAreaEditor.textInset.height)
 
             HStack(spacing: Spacing.xs) {
                 if attachments != nil {
@@ -129,12 +142,9 @@ public struct MessageComposer<Toolbar: View>: View {
                 Spacer(minLength: 0)
                 sendButton
             }
-            .padding(.horizontal, Spacing.xxs)
+            .padding([.horizontal, .bottom], inset)
         }
-        .padding(.horizontal, Spacing.xxs)
-        .padding(.top, Spacing.xxs)
-        .padding(.bottom, Spacing.xs)
-        .inputBox(isFocused: isFocused, isMultiline: true)
+        .inputBox(isFocused: isFocused, cornerRadius: cornerRadius, isMultiline: true)
         .accessibilityElement(children: .contain)
     }
 
@@ -191,9 +201,13 @@ public struct MessageComposer<Toolbar: View>: View {
                 }
             }
         }
-        .padding(.horizontal, Spacing.xxs)
-        .padding(.top, Spacing.xxs)
     }
+}
+
+enum MessageComposerMetrics {
+    /// The one gap between the box's edge and what's in it — the first line of
+    /// text, the chips, the bar's buttons — on every side.
+    static let inset = Spacing.sm
 }
 
 extension MessageComposer where Toolbar == EmptyView {
@@ -208,6 +222,7 @@ extension MessageComposer where Toolbar == EmptyView {
         monospaced: Bool = false,
         sendsOnReturn: Bool = true,
         isSending: Bool = false,
+        cornerRadius: CGFloat? = nil,
         onSend: @escaping () -> Void,
         onAttach: (() -> Void)? = nil
     ) {
@@ -221,6 +236,7 @@ extension MessageComposer where Toolbar == EmptyView {
             monospaced: monospaced,
             sendsOnReturn: sendsOnReturn,
             isSending: isSending,
+            cornerRadius: cornerRadius,
             onSend: onSend,
             onAttach: onAttach,
             toolbar: { EmptyView() }

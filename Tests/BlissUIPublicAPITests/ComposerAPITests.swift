@@ -14,6 +14,11 @@ import BlissUI
         }
         let name = "Reply"
         _ = MessageComposer("\(name)", text: .constant(""), onSend: {})
+        // Concentric inside a 16pt card with 8pt around it.
+        _ = MessageComposer("Message", text: .constant(""), cornerRadius: Sizing.radiusXLarge - Spacing.sm, onSend: {})
+        _ = MessageComposer("Message", text: .constant(""), cornerRadius: 8, onSend: {}) {
+            Button("Emoji") {}
+        }
     }
 
     @Test func attachmentsKeepTheirValues() {
