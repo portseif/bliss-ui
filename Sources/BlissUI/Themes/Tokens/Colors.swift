@@ -395,6 +395,22 @@ extension Color {
     /// Very light accent — selected backgrounds, subtle tints.
     public static var accentTint: Color { accent.opacity(isLightMode ? 0.12 : 0.16) }
 
+    /// The accent for text and glyphs drawn in it. In light mode a light accent
+    /// (a pale green or yellow) is darkened, keeping its hue, until it reads at
+    /// the theme's `minimumStatusContrast` on the content and window
+    /// backgrounds. An accent that already reads, and every accent in dark
+    /// mode, is unchanged. Fills, rings and selection marks keep `accent`.
+    public static var accentText: Color {
+        let accent = AccentHue.effectiveAccentNSColor
+        guard let lightAccent = accent.sRGBComponents(in: .aqua) else { return Color(nsColor: accent) }
+        let lightSurfaces = ThemeColors.palette(for: .light).map { [$0.contentBackground, $0.windowBackground] }
+            ?? [NSColor.controlBackgroundColor, .windowBackgroundColor].compactMap { $0.sRGBComponents(in: .aqua) }
+        let readableAccent = StatusToneMath.legible(
+            lightAccent, on: lightSurfaces, ratio: BlissTheme.active(for: .light).minimumStatusContrast
+        )
+        return statusTone(dark: accent, light: readableAccent.nsColor)
+    }
+
     /// Lift a semantic status color into legible range on a dark surface.
     ///
     /// A status chip paints its label in the status color itself, and the base
@@ -844,3 +860,14 @@ private struct ColorSwatch: View {
     }
 }
 
+
+private extension NSColor {
+    /// The color's sRGB components as it draws under the named appearance.
+    func sRGBComponents(in appearanceName: NSAppearance.Name) -> ThemeRGB? {
+        var resolvedColor: NSColor?
+        NSAppearance(named: appearanceName)?.performAsCurrentDrawingAppearance {
+            resolvedColor = usingColorSpace(.sRGB)
+        }
+        return resolvedColor.map { ThemeRGB(red: $0.redComponent, green: $0.greenComponent, blue: $0.blueComponent) }
+    }
+}

@@ -91,7 +91,7 @@ public struct InputField<Leading: View, Trailing: View>: View {
             if let systemImage {
                 BlissSymbol(systemImage)
                     .font(Typography.labelMedium)
-                    .foregroundStyle(isFocused ? Color.accent : Color.textTertiary)
+                    .foregroundStyle(isFocused ? Color.accentText : Color.textTertiary)
                     .accessibilityHidden(true)
             }
 

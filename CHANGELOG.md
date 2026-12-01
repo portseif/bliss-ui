@@ -4,6 +4,14 @@ All notable changes to BlissUI. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Added
+
+- `Color.accentText`, the accent for text and glyphs drawn in it. In light mode a light accent (a pale green or yellow) is darkened, keeping its hue, until it reads at the theme's `minimumStatusContrast` on the content and window backgrounds. An accent that already reads, and every accent in dark mode, is unchanged.
+
+### Fixed
+
+- `InputField`'s glyph turns `Color.accentText` while focused instead of `Color.accent`, so a pale custom accent no longer fades into a light field. macOS's blue reads at 4.0:1 on white, so in light mode it takes a slightly deeper shade there.
+
 ## [2.5.0] — 2026-11-26
 
 A tighter look for the controls, one corner style for all of them, and a hook for drawing the glyphs with an app's own icon set.
