@@ -4,6 +4,19 @@ All notable changes to BlissUI. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+## [2.6.1] — 2026-12-01
+
+A smaller zoom level and an evenly inset message composer.
+
+### Added
+
+- `MessageComposer(cornerRadius:)` replaces the box's corners. Inside a rounded card, pass the card's radius less the gap around the composer so the corners are concentric.
+
+### Changed
+
+- `CanvasZoomControl`'s zoom level is `labelMedium` (13pt), the size of the controls around it. It was `headingLarge` (20pt), which crowded the − and + buttons.
+- `MessageComposer` keeps one 8pt (`Spacing.sm`) inset on every side: the first line of text, the attachment chips and the bar's buttons all sit that far from the box's edge. The text sat 12pt in from the side and 10pt from the top, and the bar 6pt from the bottom, so a text button at the start of the bar ("Model: Opus") started 4pt left of the text above it.
+
 ## [2.6.0] — 2026-12-01
 
 An infinite canvas, an accent color for text, and sheets and toasts that stay in their own window.
@@ -229,7 +242,8 @@ The first tagged release — the StackMe component set, extracted into a package
 - The library's own strings in 10 languages (de, en, es, fr, it, ja, ko, pt-BR, ru, zh-Hans).
 - `BlissCatalog`, a demo app of every component built on the public API, and `scripts/screenshots.sh`, which regenerates the README images from it.
 
-[Unreleased]: https://github.com/portseif/bliss-ui/compare/2.6.0...HEAD
+[Unreleased]: https://github.com/portseif/bliss-ui/compare/2.6.1...HEAD
+[2.6.1]: https://github.com/portseif/bliss-ui/releases/tag/2.6.1
 [2.6.0]: https://github.com/portseif/bliss-ui/releases/tag/2.6.0
 [2.5.0]: https://github.com/portseif/bliss-ui/releases/tag/2.5.0
 [2.4.1]: https://github.com/portseif/bliss-ui/releases/tag/2.4.1
