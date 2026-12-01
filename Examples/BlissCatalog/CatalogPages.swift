@@ -489,6 +489,14 @@ struct DisplayPage: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            DemoBlock(title: "Fading text") {
+                MarqueeText(verbatim: "Quarterly planning board for the onboarding redesign")
+                    .font(Typography.bodySmallSemibold)
+                    .frame(maxWidth: 220, alignment: .leading)
+                Text("Hover to run it like a ticker.")
+                    .font(Typography.caption)
+                    .foregroundStyle(.secondary)
+            }
             DemoBlock(title: "Paths") {
                 PathHoverChip(path: "/Users/me/Developer/BlissUI/Sources")
                 PathHoverChip.code("swift run BlissCatalog")

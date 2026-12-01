@@ -57,6 +57,16 @@ import BlissUI
         _ = TimeAgoLabel(date: Date(), withSuffix: false, font: Typography.codeTiny)
     }
 
+    @Test func marqueeTextIsReachable() {
+        let boardName = "Quarterly planning board for the onboarding redesign"
+        _ = MarqueeText(verbatim: boardName)
+            .font(Typography.bodySmallSemibold)
+            .frame(maxWidth: 240)
+        _ = MarqueeText("Recent boards")
+        _ = MarqueeText(Text(verbatim: boardName), isActive: true)
+        _ = MarqueeText(verbatim: boardName, isActive: false)
+    }
+
     @Test func pathsAndTerminalAreReachable() {
         _ = PathHoverChip(path: "/tmp")
         _ = PathHoverChip(path: "", placeholder: "Choose a folder", monospaced: true, canReveal: false)

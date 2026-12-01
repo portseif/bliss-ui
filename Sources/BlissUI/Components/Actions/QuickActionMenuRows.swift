@@ -319,8 +319,9 @@ public struct QuickActionMenuItem: View {
                     .frame(width: MenuRowMetrics.iconSlot)
 
                 // The detail follows the title on its line, quieter, and gives
-                // way first when the row is short of room.
-                Text(title)
+                // way first when the row is short of room. A title that still
+                // doesn't fit fades out and scrolls while the row is pointed at.
+                MarqueeText(title, isActive: isHighlighted)
                     .font(Typography.bodySmall)
                     .foregroundStyle(textColor)
                     .layoutPriority(1)

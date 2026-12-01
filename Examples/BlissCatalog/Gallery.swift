@@ -191,6 +191,9 @@ enum Gallery {
                 ThinkingSpinner()
                 ThinkingSpinner(size: 20, lineWidth: 2, color: Color.accent)
                 ShimmerTextOverlay(text: "Thinking…")
+                MarqueeText(verbatim: "Quarterly planning board for the onboarding redesign")
+                    .font(Typography.bodySmallSemibold)
+                    .frame(maxWidth: 140, alignment: .leading)
             }
         },
         GalleryEntry("numbers-keys-time", height: 64) {
