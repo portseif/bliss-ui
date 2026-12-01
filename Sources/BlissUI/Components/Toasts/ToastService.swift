@@ -3,7 +3,8 @@
 //  BlissUI
 //
 //  The app-wide toast stack. Show, update, dismiss and cancel toasts here;
-//  `.globalToast()` at the window root draws them.
+//  `.globalToast()` at the window root draws them. In an app with several
+//  windows each toast shows in one: the window the user is in when it appears.
 //
 
 import Observation
@@ -26,6 +27,11 @@ public class ToastService {
     public private(set) var toasts: [ToastData] = []
     /// Toasts whose underlying operation can be cancelled from their ×.
     private(set) var cancellableToastIDs: Set<UUID> = []
+    /// The window each toast shows in, by window number. A toast missing here
+    /// (shown before any host knew its window) shows in every window.
+    private(set) var targetWindowNumbers: [UUID: Int] = [:]
+    /// The windows with a `.globalToast()` host.
+    private(set) var hostWindows = OverlayHostWindows()
 
     /// The most toasts kept at once. Past it the oldest finished one goes; a
     /// running operation's toast only goes when every toast is one.
@@ -56,6 +62,10 @@ public class ToastService {
             toasts[index] = toast
         } else {
             toasts.insert(toast, at: 0)
+            // It lands in the window the user is in, and stays there.
+            if let windowNumber = hostWindows.preferredWindowNumber() {
+                targetWindowNumbers[toast.id] = windowNumber
+            }
             trimToLimit()
             announce(toast)
         }
@@ -127,6 +137,7 @@ public class ToastService {
         cancelHandlers[id] = nil
         cancellableToastIDs.remove(id)
         expiredWhilePaused.remove(id)
+        targetWindowNumbers[id] = nil
         toasts.removeAll { $0.id == id }
         // The last toast closed under the pointer: the stack goes away without a
         // hover exit, so nothing would lift the pause for the toasts that follow.
@@ -144,6 +155,46 @@ public class ToastService {
         for id in expiredWhilePaused {
             dismiss(id: id)
         }
+    }
+
+    // MARK: - Windows
+
+    func registerHost(_ hostID: UUID, windowNumber: Int) {
+        // Re-registering the same window would still notify every host.
+        guard hostWindows.windowNumber(forHostID: hostID) != windowNumber else { return }
+        hostWindows.register(hostID: hostID, windowNumber: windowNumber)
+    }
+
+    func unregisterHost(_ hostID: UUID) {
+        guard hostWindows.windowNumber(forHostID: hostID) != nil else { return }
+        hostWindows.unregister(hostID: hostID)
+    }
+
+    /// The toasts the host in window `windowNumber` draws, front first. A toast
+    /// whose window has closed moves to the window the user is in.
+    func toasts(forWindowNumber windowNumber: Int?) -> [ToastData] {
+        let hostedWindowNumbers = hostWindows.windowNumbers
+        let needsFallback = toasts.contains { toast in
+            targetWindowNumbers[toast.id].map { !hostedWindowNumbers.contains($0) } ?? false
+        }
+        let fallbackWindowNumber = needsFallback ? hostWindows.preferredWindowNumber() : nil
+        return toasts.filter { toast in
+            Self.isShown(targetWindowNumber: targetWindowNumbers[toast.id], inWindowNumber: windowNumber,
+                         hostedWindowNumbers: hostedWindowNumbers, fallbackWindowNumber: fallbackWindowNumber)
+        }
+    }
+
+    /// Whether a toast aimed at `targetWindowNumber` shows in the host in
+    /// window `windowNumber`.
+    static func isShown(
+        targetWindowNumber: Int?,
+        inWindowNumber windowNumber: Int?,
+        hostedWindowNumbers: Set<Int>,
+        fallbackWindowNumber: Int?
+    ) -> Bool {
+        guard let targetWindowNumber else { return true }
+        if hostedWindowNumbers.contains(targetWindowNumber) { return targetWindowNumber == windowNumber }
+        return fallbackWindowNumber == nil || fallbackWindowNumber == windowNumber
     }
 
     private func trimToLimit() {

@@ -9,6 +9,10 @@
 //  chrome) we present content as a centered card over a dim scrim, hosted once
 //  at the window root (same pattern as `ToastService` / `PopupMenuService`).
 //
+//  The presenter is app-wide, but each sheet belongs to the host it was
+//  presented under (or, presented from outside any host, to the key window), so
+//  in an app with several windows a sheet shows only in its own.
+//
 //  Because this isn't a real sheet window, SwiftUI's `@Environment(\.dismiss)`
 //  doesn't work for the content — use `@Environment(\.appSheetDismiss)` instead
 //  (it's a plain `() -> Void`, so existing `dismiss()` call sites are unchanged;
@@ -45,6 +49,10 @@ extension EnvironmentValues {
     /// and footer stay pinned and only the middle scrolls. A sheet presented with
     /// `scrollsItsOwnContent` reads it to size itself.
     @Entry public var appSheetMaxHeight: CGFloat = AppSheetMetrics.defaultMaxHeight
+
+    /// The `.appSheetHost()` above this view. A sheet presented here belongs to
+    /// that host, so only its window shows it.
+    @Entry var appSheetHostID: UUID? = nil
 
     /// Set by a sheet presented with `interactiveDismissDisabled`: its ✕ and
     /// Esc are gone while it saves. `SheetHeader` reads it; the sheet's own
@@ -92,7 +100,8 @@ public nonisolated enum AppSheetSize: Sendable, Equatable {
 // MARK: - Presenter
 
 /// Owns the stack of presented app sheets. Singleton so any call site can push
-/// into the single window-root host. Mirrors the app's other overlay services.
+/// into it; each window-root host draws only the sheets that belong to it.
+/// Mirrors the app's other overlay services.
 @MainActor
 @Observable
 final class AppSheetPresenter {
@@ -125,9 +134,58 @@ final class AppSheetPresenter {
         var dismissesOnScrimTap = false
         /// The ✕ and Esc are ignored (the sheet is saving).
         var interactiveDismissDisabled = false
+        /// The host it was presented under. nil when the presenting view sits
+        /// outside every host (e.g. `.appSheet` applied above `.appSheetHost()`).
+        var hostID: UUID? = nil
+        /// For a sheet with no host: the window it was presented in, when known.
+        var windowNumber: Int? = nil
+
+        /// Whether the host `hostID`, in window `hostWindowNumber`, draws this
+        /// sheet. `hostedWindowNumbers` are the windows that have a host and
+        /// `fallbackWindowNumber` the one that takes a sheet whose window has none.
+        func belongs(
+            toHostID hostID: UUID,
+            windowNumber hostWindowNumber: Int?,
+            hostedWindowNumbers: Set<Int>,
+            fallbackWindowNumber: Int?
+        ) -> Bool {
+            if let entryHostID = self.hostID { return entryHostID == hostID }
+            guard let entryWindowNumber = windowNumber else { return true }
+            if hostedWindowNumbers.contains(entryWindowNumber) { return entryWindowNumber == hostWindowNumber }
+            return fallbackWindowNumber == nil || fallbackWindowNumber == hostWindowNumber
+        }
     }
 
     private(set) var stack: [Entry] = []
+    /// The windows with a sheet host. Observed: a host arriving or leaving can
+    /// change which window draws a sheet that has no host of its own.
+    private(set) var hostWindows = OverlayHostWindows()
+
+    func registerHost(_ hostID: UUID, windowNumber: Int) {
+        // Re-registering the same window would still notify every host.
+        guard hostWindows.windowNumber(forHostID: hostID) != windowNumber else { return }
+        hostWindows.register(hostID: hostID, windowNumber: windowNumber)
+    }
+
+    func unregisterHost(_ hostID: UUID) {
+        guard hostWindows.windowNumber(forHostID: hostID) != nil else { return }
+        hostWindows.unregister(hostID: hostID)
+    }
+
+    /// The sheets one host draws, bottom first.
+    func entries(forHostID hostID: UUID, windowNumber: Int?) -> [Entry] {
+        let hostedWindowNumbers = hostWindows.windowNumbers
+        // Worked out only when a hostless sheet's window has lost its host.
+        let needsFallback = stack.contains { entry in
+            guard entry.hostID == nil, let entryWindowNumber = entry.windowNumber else { return false }
+            return !hostedWindowNumbers.contains(entryWindowNumber)
+        }
+        let fallbackWindowNumber = needsFallback ? hostWindows.preferredWindowNumber() : nil
+        return stack.filter {
+            $0.belongs(toHostID: hostID, windowNumber: windowNumber,
+                       hostedWindowNumbers: hostedWindowNumbers, fallbackWindowNumber: fallbackWindowNumber)
+        }
+    }
 
     func present<C: View>(
         id: UUID,
@@ -137,6 +195,7 @@ final class AppSheetPresenter {
         size: AppSheetSize = .regular,
         dismissesOnScrimTap: Bool = false,
         interactiveDismissDisabled: Bool = false,
+        hostID: UUID? = nil,
         content: @escaping () -> C
     ) {
         var entry = Entry(id: id, make: { AnyView(content()) }, onDismiss: onDismiss, sizesToContent: sizesToContent)
@@ -144,13 +203,18 @@ final class AppSheetPresenter {
         entry.size = size
         entry.dismissesOnScrimTap = dismissesOnScrimTap
         entry.interactiveDismissDisabled = interactiveDismissDisabled
+        entry.hostID = hostID
         if let index = stack.firstIndex(where: { $0.id == id }) {
             // Already showing (or mid-dismiss) — refresh content + cancel exit, but
-            // keep the original open location so a content refresh doesn't re-anchor.
+            // keep the original open location and window so a content refresh
+            // doesn't re-anchor or move.
             entry.openLocation = stack[index].openLocation
+            entry.windowNumber = stack[index].windowNumber
             stack[index] = entry
         } else {
             entry.openLocation = Self.isPresentingFromClick ? Self.currentClickLocationInWindow() : nil
+            // A hostless sheet goes to the window the user is in.
+            if hostID == nil { entry.windowNumber = hostWindows.preferredWindowNumber() }
             stack.append(entry)
         }
     }
@@ -209,11 +273,15 @@ final class AppSheetPresenter {
 
 /// The window-root host that renders the sheet stack: a dim scrim plus a card
 /// centered in the whole window, with the app surface, `radiusLarge` corners,
-/// a hairline, and a shadow. Attach once via `.appSheetHost()`.
+/// a hairline, and a shadow. Attach once via `.appSheetHost()`. It draws only
+/// its own sheets: the ones presented under it, plus hostless ones in its window.
 struct AppSheetContainer: View {
+    let hostID: UUID
+    let windowNumber: Int?
     @State private var presenter = AppSheetPresenter.shared
 
     var body: some View {
+        let entries = presenter.entries(forHostID: hostID, windowNumber: windowNumber)
         GeometryReader { geo in
             // The card clamps its own width (default or override) to this.
             let availableWidth = geo.size.width - AppSheetMetrics.windowMargin * 2
@@ -221,9 +289,9 @@ struct AppSheetContainer: View {
             // Only the top sheet takes keys and VoiceOver: a lower one's Esc /
             // Return shortcuts would otherwise fire first (the earliest control
             // with a shortcut wins), closing or saving the sheet underneath.
-            let topEntryID = presenter.stack.last(where: { !$0.isDismissing })?.id
+            let topEntryID = entries.last(where: { !$0.isDismissing })?.id
             ZStack {
-                ForEach(presenter.stack) { entry in
+                ForEach(entries) { entry in
                     AppSheetCard(
                         entry: entry,
                         availableWidth: availableWidth,
@@ -245,7 +313,7 @@ struct AppSheetContainer: View {
         .ignoresSafeArea()
         // Don't intercept window input when nothing is presented — nor while the
         // last sheet animates out, so a click right after Esc lands.
-        .allowsHitTesting(presenter.stack.contains { !$0.isDismissing })
+        .allowsHitTesting(entries.contains { !$0.isDismissing })
     }
 }
 
@@ -400,6 +468,12 @@ extension View {
     /// overlay everything and center in the whole window. Also lightly blurs
     /// the content behind a presented sheet (faded in/out with the same spring)
     /// to focus the modal.
+    ///
+    /// Each window draws only its own sheets: the ones presented under its
+    /// host, plus any `.appSheet` placed above the host (those go to the key
+    /// window). Sheet content is built in the host's overlay, so it sees the
+    /// environment at the host, not at the `.appSheet` call: inject app-wide
+    /// environment objects outside `.appSheetHost()`.
     public func appSheetHost() -> some View {
         modifier(AppSheetHostModifier())
     }
@@ -502,10 +576,17 @@ private struct AppSheetHairline: View {
 
 private struct AppSheetHostModifier: ViewModifier {
     @State private var presenter = AppSheetPresenter.shared
+    /// This host's identity: sheets presented under it carry it.
+    @State private var hostID = UUID()
+    /// The window it sits in, once known: hostless sheets are matched by it.
+    @State private var windowNumber: Int?
 
-    /// True only while a sheet is actively presented — drops the moment its exit
-    /// is flagged so the blur recedes in sync with the card's animate-out.
-    private var hasActiveSheet: Bool { presenter.stack.contains { !$0.isDismissing } }
+    /// True only while one of this window's sheets is actively presented —
+    /// drops the moment its exit is flagged so the blur recedes in sync with
+    /// the card's animate-out.
+    private var hasActiveSheet: Bool {
+        presenter.entries(forHostID: hostID, windowNumber: windowNumber).contains { !$0.isDismissing }
+    }
 
     func body(content: Content) -> some View {
         content
@@ -519,12 +600,21 @@ private struct AppSheetHostModifier: ViewModifier {
             // as focus without the cost of a heavy full-window blur each frame.
             .blur(radius: hasActiveSheet ? Scrim.backdropBlur : 0)
             .animation(hasActiveSheet ? Animations.sheet : Animations.sheetClose, value: hasActiveSheet)
-            .overlay { AppSheetContainer() }
+            .overlay { AppSheetContainer(hostID: hostID, windowNumber: windowNumber) }
             // The scrim blocks clicks behind the sheet, but we WANT the dimmed
             // backdrop to drag the window (nicer than a dead modal). This makes
             // the window movable by its background while a sheet is up, so a
             // press-drag on the scrim moves the app; clicks stay blocked.
             .windowModalDraggable(hasActiveSheet)
+            .onWindow { window in
+                guard windowNumber != window.windowNumber else { return }
+                windowNumber = window.windowNumber
+                presenter.registerHost(hostID, windowNumber: window.windowNumber)
+            }
+            .onDisappear { presenter.unregisterHost(hostID) }
+            // Outermost, so the page and the sheets drawn in the overlay (and
+            // sheets they present in turn) all present under this host.
+            .environment(\.appSheetHostID, hostID)
     }
 }
 
@@ -539,6 +629,7 @@ private struct AppSheetBoolModifier<SheetContent: View>: ViewModifier {
     var dismissesOnScrimTap = false
     var interactiveDismissDisabled = false
     @State private var id = UUID()
+    @Environment(\.appSheetHostID) private var hostID
 
     func body(content: Content) -> some View {
         content
@@ -561,6 +652,7 @@ private struct AppSheetBoolModifier<SheetContent: View>: ViewModifier {
             size: size,
             dismissesOnScrimTap: dismissesOnScrimTap,
             interactiveDismissDisabled: interactiveDismissDisabled,
+            hostID: hostID,
             content: sheetContent
         )
     }
@@ -575,6 +667,7 @@ private struct AppSheetItemModifier<Item: Identifiable, SheetContent: View>: Vie
     var dismissesOnScrimTap = false
     var interactiveDismissDisabled = false
     @State private var id = UUID()
+    @Environment(\.appSheetHostID) private var hostID
 
     func body(content: Content) -> some View {
         content
@@ -593,7 +686,8 @@ private struct AppSheetItemModifier<Item: Identifiable, SheetContent: View>: Vie
                 scrollsItsOwnContent: scrollsItsOwnContent,
                 size: size,
                 dismissesOnScrimTap: dismissesOnScrimTap,
-                interactiveDismissDisabled: interactiveDismissDisabled
+                interactiveDismissDisabled: interactiveDismissDisabled,
+                hostID: hostID
             ) {
                 sheetContent(item)
             }

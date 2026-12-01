@@ -10,6 +10,8 @@ All notable changes to BlissUI. The format follows [Keep a Changelog](https://ke
 
 ### Fixed
 
+- In an app with several windows, a sheet shows only in the window it was presented in. `.appSheetHost()` drew every sheet in the app, so opening one in Settings also covered every board window with it. Each host now draws the sheets presented under it; an `.appSheet` applied above the host goes to the key window (or the frontmost window with a host).
+- Toasts land in one window too: the one the user is in when the toast appears (the key window, or the frontmost one with a `.globalToast()`). A toast whose window closes moves to the window the user is in. A single-window app sees no change.
 - `InputField`'s glyph turns `Color.accentText` while focused instead of `Color.accent`, so a pale custom accent no longer fades into a light field. macOS's blue reads at 4.0:1 on white, so in light mode it takes a slightly deeper shade there.
 
 ## [2.5.0] — 2026-11-26

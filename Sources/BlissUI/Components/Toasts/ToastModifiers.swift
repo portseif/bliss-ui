@@ -168,21 +168,25 @@ enum ToastMetrics {
 struct GlobalToastModifier: ViewModifier {
     let position: ToastPosition
     private let toastService = ToastService.shared
+    /// This host's identity, registered with its window once known.
+    @State private var hostID = UUID()
+    @State private var windowNumber: Int?
 
     init(position: ToastPosition = .bottomCenter) {
         self.position = position
     }
 
     func body(content: Content) -> some View {
+        let toasts = toastService.toasts(forWindowNumber: windowNumber)
         content
             .overlayPreferenceValue(ToastObstructionKey.self) { obstructions in
-                if !toastService.toasts.isEmpty {
+                if !toasts.isEmpty {
                     GeometryReader { geometry in
                         let stackBottomPadding = bottomPadding(clearing: obstructions, in: geometry)
                         VStack {
                             Spacer()
 
-                            ToastStack(toastService: toastService, position: position)
+                            ToastStack(toastService: toastService, toasts: toasts, position: position)
                                 .frame(maxWidth: .infinity, alignment: position.alignment)
                                 .padding(.bottom, stackBottomPadding)
                                 .padding(.trailing, position == .bottomTrailing ? ToastMetrics.restingGap : 0)
@@ -195,7 +199,13 @@ struct GlobalToastModifier: ViewModifier {
                     .transition(.opacity)
                 }
             }
-            .animation(Animations.toast, value: toastService.toasts.isEmpty)
+            .animation(Animations.toast, value: toasts.isEmpty)
+            .onWindow { window in
+                guard windowNumber != window.windowNumber else { return }
+                windowNumber = window.windowNumber
+                toastService.registerHost(hostID, windowNumber: window.windowNumber)
+            }
+            .onDisappear { toastService.unregisterHost(hostID) }
     }
 
     /// The stack's distance from the bottom edge: its usual gap, or enough to
@@ -238,6 +248,8 @@ extension View {
 /// holds their auto-dismiss timers until the pointer leaves.
 private struct ToastStack: View {
     let toastService: ToastService
+    /// This window's toasts, front first.
+    let toasts: [ToastData]
     let position: ToastPosition
 
     @State private var isHovering = false
@@ -252,7 +264,6 @@ private struct ToastStack: View {
     private static let listGap: CGFloat = Spacing.sm
 
     var body: some View {
-        let toasts = toastService.toasts
         let isStacked = toasts.count > 1
         let isListed = isStacked && isHovering
 
