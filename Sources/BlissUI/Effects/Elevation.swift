@@ -34,6 +34,10 @@ extension View {
     }
 }
 
+/// Every tier is the same two shadows with different values, so switching tiers (a card
+/// lifting while it's dragged) only changes the shadows. A `switch` over the tiers would
+/// make each one a different view, and switching would replace the content, resetting its
+/// state: a loaded image goes blank for a frame.
 private struct ElevationModifier: ViewModifier {
     let level: Elevation
     /// Scales every shadow's opacity: 1 drawn, 0 hidden.
@@ -41,15 +45,37 @@ private struct ElevationModifier: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
 
     func body(content: Content) -> some View {
+        let shadows = ElevationShadows(level: level, isDark: colorScheme == .dark)
+        content
+            .shadow(color: .black.opacity(shadows.spread.opacity * strength), radius: shadows.spread.radius, y: shadows.spread.y)
+            .shadow(color: .black.opacity(shadows.contact.opacity * strength), radius: shadows.contact.radius, y: shadows.contact.y)
+    }
+}
+
+/// A tier's soft spread shadow and its tight contact shadow (none on lift and sheet).
+struct ElevationShadows: Equatable {
+    struct Shadow: Equatable {
+        var opacity: Double
+        var radius: CGFloat
+        var y: CGFloat
+
+        static let none = Shadow(opacity: 0, radius: 0, y: 0)
+    }
+
+    var spread: Shadow
+    var contact: Shadow
+
+    init(level: Elevation, isDark: Bool) {
         switch level {
         case .lift:
-            content.shadow(color: .black.opacity(0.12 * strength), radius: 8, y: 2)
+            spread = Shadow(opacity: 0.12, radius: 8, y: 2)
+            contact = .none
         case .panel:
-            content
-                .shadow(color: .black.opacity((colorScheme == .dark ? 0.4 : 0.14) * strength), radius: 16, y: 6)
-                .shadow(color: .black.opacity((colorScheme == .dark ? 0.25 : 0.08) * strength), radius: 3, y: 1)
+            spread = Shadow(opacity: isDark ? 0.4 : 0.14, radius: 16, y: 6)
+            contact = Shadow(opacity: isDark ? 0.25 : 0.08, radius: 3, y: 1)
         case .sheet:
-            content.shadow(color: .black.opacity(0.28 * strength), radius: 28, y: 14)
+            spread = Shadow(opacity: 0.28, radius: 28, y: 14)
+            contact = .none
         }
     }
 }
