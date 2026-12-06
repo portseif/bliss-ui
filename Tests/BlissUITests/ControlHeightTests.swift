@@ -50,10 +50,19 @@ import Testing
         #expect(height(FloatingMenuPicker("Size", selection: .constant("M"), options: ["S", "M"], optionTitle: { $0 })) == Sizing.controlDefault)
         #expect(height(DatePickerField("Date", selection: .constant(Date()))) == Sizing.controlDefault)
         #expect(height(MultiSelectPicker("Teams", selection: .constant(Set(["a"])), options: ["a", "b"], optionTitle: { $0 })) == Sizing.controlDefault)
+        #expect(height(MultiSelectPicker("Teams", selection: .constant(Set(["a"])), options: ["a", "b"], optionTitle: { $0 }, fillsWidth: true).frame(width: 200)) == Sizing.controlDefault)
         #expect(height(FilterMenuButton("Filter", systemImage: "line.3.horizontal.decrease", isActive: true, count: 3) {}) == Sizing.controlDefault)
         #expect(height(Pagination(page: .constant(1), pageCount: 5)) == Sizing.controlDefault)
         #expect(height(Rating("Stars", value: .constant(3))) == Sizing.controlDefault)
         #expect(height(IconPickerButton(selectedIcon: .constant("star"))) == Sizing.controlDefault)
+    }
+
+    /// A full-width multi-select grows a line at a time as its chips wrap,
+    /// instead of folding them into "+N".
+    @Test func fullWidthMultiSelectWrapsItsChips() {
+        let teams = ["Design", "Engineering", "Marketing", "Research", "Support", "Docs"]
+        let wrapped = height(MultiSelectPicker("Teams", selection: .constant(Set(teams)), options: teams, optionTitle: { $0 }, fillsWidth: true).frame(width: 160))
+        #expect(wrapped > Sizing.controlDefault)
     }
 
     @Test func regularFieldsAreTheMediumTier() {

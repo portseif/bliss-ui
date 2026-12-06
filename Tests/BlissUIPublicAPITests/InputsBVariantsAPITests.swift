@@ -19,6 +19,7 @@ import BlissUI
     @Test func multiSelectPickerVariantsAreReachable() {
         _ = MultiSelectPicker("Labels", selection: .constant(Set(["Bug"])), options: ["Bug", "Docs"], optionTitle: { $0 }, summary: .count, showsSelectAll: true)
         _ = MultiSelectPicker("Labels", selection: .constant(Set<String>()), options: ["Bug", "Docs"], optionTitle: { $0 }, summary: .titles)
+        _ = MultiSelectPicker("Labels", selection: .constant(Set(["Bug", "Docs"])), options: ["Bug", "Docs"], optionTitle: { $0 }, showsTitle: false, fillsWidth: true)
         let summaries: [MultiSelectSummary] = [.chips, .count, .titles]
         #expect(summaries.count == 3)
     }

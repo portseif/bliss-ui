@@ -4,6 +4,10 @@ All notable changes to BlissUI. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Added
+
+- `MultiSelectPicker(fillsWidth:)` stretches the trigger to its container's width, like a field, and shows every chip, wrapping them onto more lines instead of folding the rest into "+N". The chevron stays on the first line.
+
 ## [2.7.1] — 2026-12-01
 
 Right-click menus stay closed under an open sheet.

@@ -118,6 +118,9 @@ private struct MultiSelectDemo: View {
 
             MultiSelectPicker("Labels", selection: $labels, options: labelSuggestions, optionTitle: { $0 }, summary: .count, showsSelectAll: true)
             DemoCaption(text: "A count instead of chips, and a Select all row.")
+
+            MultiSelectPicker("Labels", selection: $labels, options: labelSuggestions, optionTitle: { $0 }, showsTitle: false, showsSelectAll: true, fillsWidth: true)
+            DemoCaption(text: "fillsWidth: as wide as a field, every chip shown and wrapping onto more lines.")
         }
         .frame(maxWidth: 480, alignment: .leading)
     }

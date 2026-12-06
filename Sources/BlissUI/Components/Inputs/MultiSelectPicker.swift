@@ -6,7 +6,9 @@
 //  picked options as chips (the token field's, at the small pill size so the
 //  trigger keeps the compact control height), and its menu is a list of check
 //  rows that stays open while you pick. Typing while the menu is open filters
-//  the rows, as in the single picker; a Clear row empties the pick.
+//  the rows, as in the single picker; a Clear row empties the pick. With
+//  `fillsWidth` the trigger is as wide as its container and the chips wrap
+//  onto more lines, all of them shown.
 //
 
 import SwiftUI
@@ -32,7 +34,8 @@ public nonisolated enum MultiSelectSummary: Sendable {
 /// ```
 ///
 /// Chips follow the options' order; past `maximumChips` the rest fold into a
-/// "+N" chip. Each chip's ✕ removes its option, Backspace on the focused
+/// "+N" chip, unless `fillsWidth` stretches the trigger, when every chip shows
+/// and they wrap onto more lines. Each chip's ✕ removes its option, Backspace on the focused
 /// trigger removes the last one, and Space / Return open the menu. In the
 /// menu ↑↓ move, Space / Return toggle the row, typing filters, Esc closes.
 public struct MultiSelectPicker<Option: Hashable>: View {
@@ -48,6 +51,9 @@ public struct MultiSelectPicker<Option: Hashable>: View {
     let maximumChips: Int
     let summary: MultiSelectSummary
     let showsSelectAll: Bool
+    /// The trigger takes its container's width, like a field, and its chips
+    /// wrap onto more lines instead of folding into "+N".
+    let fillsWidth: Bool
 
     @State private var showingMenu = false
     @State private var focusedIndex: Int? = nil
@@ -63,10 +69,13 @@ public struct MultiSelectPicker<Option: Hashable>: View {
     ///   - placeholder: What the trigger shows while nothing is picked; the
     ///     title when nil.
     ///   - showsTitle: Draws the title beside the trigger.
-    ///   - maximumChips: Chips shown before the rest fold into "+N".
+    ///   - maximumChips: Chips shown before the rest fold into "+N". Ignored
+    ///     with `fillsWidth`, which shows them all.
     ///   - summary: Chips, a count or the titles on the trigger.
     ///   - showsSelectAll: A "Select all" row at the top of the menu (it picks
     ///     the rows the filter shows).
+    ///   - fillsWidth: Stretches the trigger to its container's width; the
+    ///     chips wrap onto more lines and every one shows.
     public init(
         _ title: String,
         selection: Binding<Set<Option>>,
@@ -77,7 +86,8 @@ public struct MultiSelectPicker<Option: Hashable>: View {
         showsTitle: Bool = true,
         maximumChips: Int = 3,
         summary: MultiSelectSummary = .chips,
-        showsSelectAll: Bool = false
+        showsSelectAll: Bool = false,
+        fillsWidth: Bool = false
     ) {
         self.title = title
         self._selection = selection
@@ -89,6 +99,7 @@ public struct MultiSelectPicker<Option: Hashable>: View {
         self.maximumChips = max(maximumChips, 1)
         self.summary = summary
         self.showsSelectAll = showsSelectAll
+        self.fillsWidth = fillsWidth
     }
 
     /// The picked options in the menu's order.
@@ -129,11 +140,20 @@ public struct MultiSelectPicker<Option: Hashable>: View {
             Button {
                 showingMenu.toggle()
             } label: {
-                HStack(spacing: Spacing.inlineSpacing) {
-                    triggerContent
-                    BlissSymbol("chevron.up.chevron.down")
-                        .font(Typography.bodySmallSemibold)
-                        .foregroundStyle(.tertiary)
+                if fillsWidth {
+                    // Top-aligned so the chevron stays on the first line of
+                    // chips, centered on a chip's height, as the rows wrap.
+                    HStack(alignment: .top, spacing: Spacing.inlineSpacing) {
+                        triggerContent
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        chevron
+                            .frame(height: BadgeSize.small.minHeight)
+                    }
+                } else {
+                    HStack(spacing: Spacing.inlineSpacing) {
+                        triggerContent
+                        chevron
+                    }
                 }
             }
             .buttonStyle(FloatingMenuPickerButtonStyle(isActive: showingMenu))
@@ -178,6 +198,12 @@ public struct MultiSelectPicker<Option: Hashable>: View {
         }
     }
 
+    private var chevron: some View {
+        BlissSymbol("chevron.up.chevron.down")
+            .font(Typography.bodySmallSemibold)
+            .foregroundStyle(.tertiary)
+    }
+
     /// The chips (or the count, or the titles), or the placeholder while
     /// nothing is picked.
     @ViewBuilder
@@ -186,6 +212,12 @@ public struct MultiSelectPicker<Option: Hashable>: View {
             Text(verbatim: placeholder ?? title)
         } else {
             switch summary {
+            case .chips where fillsWidth:
+                FlowLayout(spacing: Spacing.xxs) {
+                    ForEach(selectedOptions, id: \.self) { option in
+                        TokenChip(title: optionTitle(option), size: .small) { selection.remove(option) }
+                    }
+                }
             case .chips:
                 HStack(spacing: Spacing.xxs) {
                     ForEach(selectedOptions.prefix(maximumChips), id: \.self) { option in
