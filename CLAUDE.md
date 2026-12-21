@@ -93,7 +93,7 @@ Every glyph goes through `BlissSymbol(name)`, never `Image(systemName:)` — inc
 
 ### Accent
 
-`Color.accent` is the live accent: the theme's (or the pick for it), the custom RGB, or `NSColor.controlAccentColor`. Text on an accent fill uses `AccentHue.contrastForeground` (luminance-aware). Text or a glyph drawn *in* the accent uses `Color.accentText`: the accent, darkened in light mode (same hue) until it reads at the theme's `minimumStatusContrast`. Accent is for focus rings, selection checkmarks, links on hover, small pills and the one solid call to action: `PrimaryButtonStyle` (and `SecondaryButtonStyle(accent: true)`) is the accent fill with `AccentHue.contrastForeground` text. No other text button carries the accent.
+`Color.accent` is the live accent: the theme's (or the pick for it), the custom RGB, or `NSColor.controlAccentColor`. Text on an accent fill uses `AccentHue.contrastForeground` (luminance-aware). Text or a glyph drawn *in* the accent uses `Color.accentText`: the accent, darkened in light mode (same hue) until it reads at the theme's `minimumStatusContrast`. A custom accent too pale to fill on white (under 3:1, `AccentHue.paleAccentLightFill`) fills in that same tone in light mode, and `contrastForeground` follows it per appearance. Accent is for focus rings, selection checkmarks, links on hover, small pills and the one solid call to action: `PrimaryButtonStyle` (and `SecondaryButtonStyle(accent: true)`) is the accent fill with `AccentHue.contrastForeground` text. No other text button carries the accent.
 
 ### Surfaces, selection & menus
 

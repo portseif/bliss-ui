@@ -4,6 +4,10 @@ All notable changes to BlissUI. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Changed
+
+- In light mode a custom accent too pale to stand out on white (under 3:1, WCAG's floor for the parts of a control, like a neon green or a yellow) now fills in its `Color.accentText` tone: the same hue, darkened until it reads. Switch tracks, checkboxes, radio dots, selection dots and primary buttons take it, and `AccentHue.contrastForeground` turns white on it, so a switch's thumb is white instead of near-black on neon. Dark mode, accents that already stand out, near-white picks and theme accents are unchanged.
+
 ## [2.7.2] — 2026-12-06
 
 A multi-select picker that fills its width and shows every chip.

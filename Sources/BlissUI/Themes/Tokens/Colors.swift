@@ -123,9 +123,42 @@ public enum AccentHue {
     }
 
     /// The ideal text color to use on top of the accent color for readable contrast.
+    /// A pale accent fills darker in light mode (`paleAccentLightFill`), so what
+    /// sits on it is picked for each appearance: near-black on a neon green in
+    /// dark mode, white on its deeper light-mode fill.
     public static var contrastForeground: Color {
         if let foreground = ThemeColors.activeAccentForeground { return foreground.color }
+        if let lightFill = paleAccentLightFill {
+            return Color.statusTone(dark: accentIsLight ? darkForeground : .white,
+                                    light: needsDarkText(on: lightFill) ? darkForeground : .white)
+        }
         return accentIsLight ? Color(red: 0.1, green: 0.1, blue: 0.1) : .white
+    }
+
+    private static var darkForeground: NSColor { NSColor(srgbRed: 0.1, green: 0.1, blue: 0.1, alpha: 1) }
+
+    /// The light surfaces an accent is drawn on: the theme's content and window
+    /// backgrounds, or the system's.
+    static var lightAccentSurfaces: [ThemeRGB] {
+        ThemeColors.palette(for: .light).map { [$0.contentBackground, $0.windowBackground] }
+            ?? [NSColor.controlBackgroundColor, .windowBackgroundColor].compactMap { $0.sRGBComponents(in: .aqua) }
+    }
+
+    /// The contrast an accent fill needs against the light surfaces: WCAG's 3:1
+    /// for the parts of a control (1.4.11).
+    static let minimumFillContrast = 3.0
+
+    /// In light mode, a custom accent too pale to stand out on the light surfaces
+    /// (under `minimumFillContrast`, like a neon green or a yellow) fills in its
+    /// `Color.accentText` tone instead: the same hue, darkened until it reads. Nil
+    /// for an accent that stands out as it is, for a near-white pick (it has its
+    /// grey fallback), and while a theme owns the accent (its accents are tested).
+    static var paleAccentLightFill: ThemeRGB? {
+        guard ThemeColors.activeAccent == nil, BlissAppearance.accentOption == .custom, currentSaturation >= 0.08 else { return nil }
+        let accent = BlissAppearance.customAccent
+        let surfaces = lightAccentSurfaces
+        guard surfaces.contains(where: { StatusToneMath.contrast(accent, $0) < minimumFillContrast }) else { return nil }
+        return StatusToneMath.legible(accent, on: surfaces, ratio: BlissTheme.active(for: .light).minimumStatusContrast)
     }
 }
 
@@ -366,7 +399,9 @@ extension Color {
     /// buttons — rather than the app's deliberately-muted `accent`. For the System
     /// accent this is the live `controlAccentColor` (exactly what a switch's
     /// on-state uses); for a custom accent it's the user's chosen color. Falls back
-    /// to a visible grey for a near-white custom pick so the fill never vanishes.
+    /// to a visible grey for a near-white custom pick so the fill never vanishes,
+    /// and in light mode a pale pick (a neon green, a yellow) fills in its deeper
+    /// `accentText` tone so a switch or a selected dot stands out on white.
     public static var selectionAccent: Color {
         // An active color theme owns the accent. One picked for it gets the same
         // near-white fallback as a custom accent; the themes' own are all tested.
@@ -379,6 +414,9 @@ extension Color {
         if BlissAppearance.accentOption == .custom {
             if AccentHue.currentSaturation < 0.08 {
                 return isLightMode ? Grey.grey400 : AccentHue.resolvedColor
+            }
+            if let lightFill = AccentHue.paleAccentLightFill {
+                return statusTone(dark: BlissAppearance.customAccent.nsColor, light: lightFill.nsColor)
             }
             return AccentHue.resolvedColor
         }
@@ -399,14 +437,14 @@ extension Color {
     /// (a pale green or yellow) is darkened, keeping its hue, until it reads at
     /// the theme's `minimumStatusContrast` on the content and window
     /// backgrounds. An accent that already reads, and every accent in dark
-    /// mode, is unchanged. Fills, rings and selection marks keep `accent`.
+    /// mode, is unchanged. Fills, rings and selection marks keep `accent`, which
+    /// takes this same tone in light mode only when the accent is too pale to
+    /// stand out as a fill (`AccentHue.paleAccentLightFill`).
     public static var accentText: Color {
         let accent = AccentHue.effectiveAccentNSColor
         guard let lightAccent = accent.sRGBComponents(in: .aqua) else { return Color(nsColor: accent) }
-        let lightSurfaces = ThemeColors.palette(for: .light).map { [$0.contentBackground, $0.windowBackground] }
-            ?? [NSColor.controlBackgroundColor, .windowBackgroundColor].compactMap { $0.sRGBComponents(in: .aqua) }
         let readableAccent = StatusToneMath.legible(
-            lightAccent, on: lightSurfaces, ratio: BlissTheme.active(for: .light).minimumStatusContrast
+            lightAccent, on: AccentHue.lightAccentSurfaces, ratio: BlissTheme.active(for: .light).minimumStatusContrast
         )
         return statusTone(dark: accent, light: readableAccent.nsColor)
     }

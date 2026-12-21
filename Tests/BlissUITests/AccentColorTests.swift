@@ -85,6 +85,48 @@ import Testing
         }
     }
 
+    /// `color` as it draws under `appearanceName`.
+    private func drawn(_ color: Color, in appearanceName: NSAppearance.Name) throws -> ThemeRGB {
+        var resolved: NSColor?
+        NSAppearance(named: appearanceName)?.performAsCurrentDrawingAppearance {
+            resolved = NSColor(color).usingColorSpace(.sRGB)
+        }
+        let color = try #require(resolved)
+        return ThemeRGB(red: color.redComponent, green: color.greenComponent, blue: color.blueComponent)
+    }
+
+    private func expectSame(_ first: ThemeRGB, _ second: ThemeRGB, sourceLocation: SourceLocation = #_sourceLocation) {
+        let tolerance = 0.005
+        #expect(abs(first.red - second.red) < tolerance, sourceLocation: sourceLocation)
+        #expect(abs(first.green - second.green) < tolerance, sourceLocation: sourceLocation)
+        #expect(abs(first.blue - second.blue) < tolerance, sourceLocation: sourceLocation)
+    }
+
+    @Test func paleAccentFillsDeeperInLightModeOnly() throws {
+        let paleGreen = ThemeRGB(0x2BFF55)
+        try withCustomAccent(paleGreen) {
+            // Light mode: the switch track, selected dot and primary button take the
+            // text tone, which stands out on white, with white on top of it.
+            let lightFill = try drawn(Color.accent, in: .aqua)
+            #expect(StatusToneMath.contrast(lightFill, ThemeRGB(0xFFFFFF)) >= 3)
+            expectSame(lightFill, try accentText(in: .aqua))
+            expectSame(try drawn(AccentHue.contrastForeground, in: .aqua), ThemeRGB(0xFFFFFF))
+
+            // Dark mode keeps the neon, with near-black on it.
+            expectSame(try drawn(Color.accent, in: .darkAqua), paleGreen)
+            expectSame(try drawn(AccentHue.contrastForeground, in: .darkAqua), ThemeRGB(red: 0.1, green: 0.1, blue: 0.1))
+        }
+    }
+
+    @Test func accentFillKeepsAnAccentThatStandsOut() throws {
+        let deepBlue = ThemeRGB(0x1D4ED8)
+        try withCustomAccent(deepBlue) {
+            #expect(AccentHue.paleAccentLightFill == nil)
+            expectSame(try drawn(Color.accent, in: .aqua), deepBlue)
+            expectSame(try drawn(AccentHue.contrastForeground, in: .aqua), ThemeRGB(0xFFFFFF))
+        }
+    }
+
     @Test func accentTextKeepsAnAccentThatAlreadyReads() throws {
         let deepBlue = ThemeRGB(0x1D4ED8)
         try withCustomAccent(deepBlue) {
