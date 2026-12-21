@@ -4,6 +4,10 @@ All notable changes to BlissUI. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+## [2.7.3] — 2026-12-21
+
+Pale custom accents fill darker in light mode, so switches and selection marks read on white.
+
 ### Changed
 
 - In light mode a custom accent too pale to stand out on white (under 3:1, WCAG's floor for the parts of a control, like a neon green or a yellow) now fills in its `Color.accentText` tone: the same hue, darkened until it reads. Switch tracks, checkboxes, radio dots, selection dots and primary buttons take it, and `AccentHue.contrastForeground` turns white on it, so a switch's thumb is white instead of near-black on neon. Dark mode, accents that already stand out, near-white picks and theme accents are unchanged.
@@ -281,7 +285,8 @@ The first tagged release — the StackMe component set, extracted into a package
 - The library's own strings in 10 languages (de, en, es, fr, it, ja, ko, pt-BR, ru, zh-Hans).
 - `BlissCatalog`, a demo app of every component built on the public API, and `scripts/screenshots.sh`, which regenerates the README images from it.
 
-[Unreleased]: https://github.com/portseif/bliss-ui/compare/2.7.2...HEAD
+[Unreleased]: https://github.com/portseif/bliss-ui/compare/2.7.3...HEAD
+[2.7.3]: https://github.com/portseif/bliss-ui/releases/tag/2.7.3
 [2.7.2]: https://github.com/portseif/bliss-ui/releases/tag/2.7.2
 [2.7.1]: https://github.com/portseif/bliss-ui/releases/tag/2.7.1
 [2.7.0]: https://github.com/portseif/bliss-ui/releases/tag/2.7.0
