@@ -423,6 +423,24 @@ private struct TitleBarDemo: View {
                     }
                 }
             }
+
+            Text("With `background: .progressiveBlur` the bar lies over the page: scroll it and the rows blur away into the window's top edge.")
+                .font(Typography.bodySmall)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, Spacing.md)
+
+            DemoWindow(height: 240) {
+                ScrollViewWithThinIndicator(indicatorTopPadding: Sizing.titleBarHeight + Sizing.titleBarBlurFade) {
+                    DemoPageRows(titles: (1...16).map { "Release note \($0)" })
+                        .padding(.horizontal, Spacing.lg)
+                        .padding(.bottom, Spacing.lg)
+                        .padding(.top, Sizing.titleBarHeight)
+                }
+                .overlay(alignment: .top) {
+                    WindowTitleBar(title: "Release notes", insetsForTrafficLights: false, background: .progressiveBlur)
+                }
+            }
         }
     }
 }

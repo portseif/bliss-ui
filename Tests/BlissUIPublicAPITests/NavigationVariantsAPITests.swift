@@ -193,6 +193,13 @@ import BlissUI
         }
         _ = WindowTitleBar(title: "Settings")
         _ = WindowTitleBarTitle("Inbox", subtitle: "12 unread")
+        // Over content that scrolls under it, through each initializer.
+        _ = WindowTitleBar(title: "Inbox", background: .progressiveBlur)
+        _ = WindowTitleBar(title: "Inbox", background: .progressiveBlur) { EmptyView() } trailing: { Button("New") {} }
+        _ = WindowTitleBar(background: .progressiveBlur) { Text("Inbox") }
+        _ = WindowTitleBar(background: .progressiveBlur) { EmptyView() } trailing: { Button("New") {} }
+        _ = WindowTitleBar(background: .progressiveBlur) { EmptyView() } center: { Text("Inbox") } trailing: { EmptyView() }
+        #expect(Sizing.titleBarBlurFade > 0)
         #expect(WindowTitleBar<EmptyView, EmptyView, EmptyView>.trafficLightClearance == 78)
     }
 

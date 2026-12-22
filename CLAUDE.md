@@ -26,7 +26,7 @@ Sources/BlissUI/
 │   ├── Palettes/    BlissTheme, StatusTones (contrast math)
 │   └── Styles/      Button, form/toggle, text-field and link styles — global, theme-aware
 ├── Animations/      Motion tokens, Reduce Motion fallback, isTahoeOrLater
-├── Effects/         Glass border, dimmed overlay, shimmer
+├── Effects/         Glass border, dimmed overlay, shimmer, progressive blur
 ├── Window/          Traffic-light offset, shell backdrop, drag exclusion, frame persistence, borderless card, WindowTitleBar, overlay host windows
 ├── Services/        Focus visibility, shortcut hints, popup menus, secret clipboard
 ├── Extensions/      Date formatting, LocalizedStringKey(verbatim:), Bundle.blissUI
@@ -204,6 +204,7 @@ Tight and quiet: `radiusMedium` corners, a 12pt label on 12pt side padding, hair
 For a `.windowStyle(.hiddenTitleBar)` window: `.blissWindowChrome()` (opaque shell behind the whole window + traffic lights at `TrafficLightOffset.defaultOffset`), `WindowTitleBar { leading } center: { title } trailing: { … }` (`Sizing.titleBarHeight` tall, `trafficLightClearance` before the leading controls — dropped in full screen — and the empty bar drags the window through `WindowDragGesture`; its controls are `.windowDragDisabled()` for you), `.persistsWindowFrame(key:)`, `.windowDragDisabled()` on other custom title-bar controls, `.borderlessCardWindow(isActive:size:)` for a first-run card.
 
 - **Traffic lights** are offset by replacing `NSThemeFrame`'s private `_closeButtonOrigin` — AppKit re-places the buttons on every title-bar layout (each live-resize step that grows the height), so moving their view afterwards is always undone. If a macOS release drops the method, the swap is skipped and the lights sit at the default spot.
+- **`WindowTitleBar(background: .progressiveBlur)`** is for a bar laid over content that scrolls under it (`.overlay(alignment: .top)`, the content padded down by `Sizing.titleBarHeight`): it blurs away into the window's top edge, reaching `Sizing.titleBarBlurFade` below the bar. The blur (`ProgressiveBlur`) is Core Animation's private `CABackdropLayer` with its `variableBlur` filter, both found by name; on a macOS that drops either it draws nothing. A `Material` tints and cuts off hard, and the soft scroll edge effect clips at the bar on macOS 26, so don't go back to those. Static snapshots and `cacheDisplay` don't draw it: check it in a real window.
 - **The backdrop fills with its layer's `backgroundColor`, never `draw(_:)`** — a window-sized drawn view gets a window-sized backing store at every live-resize step.
 - Don't insert `.titled` / `fullSizeContentView` / `titlebarAppearsTransparent` yourself; they fight `.hiddenTitleBar`. After changing a style mask, call `WindowChrome.applyShellBackdrop(to:)`.
 

@@ -8,6 +8,7 @@ All notable changes to BlissUI. The format follows [Keep a Changelog](https://ke
 
 - `MessageComposer(showsSendButton: false)` leaves out the send button, for a composer that only sends from the keyboard.
 - `MessageComposer(focusRequest:)` puts the caret in the message each time the number changes, so a shortcut can jump to the composer.
+- `WindowTitleBar(background: .progressiveBlur)`, for a bar laid over content that scrolls under it: the content blurs away into the window's top edge, faint at first and strongest at the edge, with no tint. It reaches `Sizing.titleBarBlurFade` (24pt) below the bar. It's off by default. SwiftUI has no variable blur, so this one uses two private Core Animation classes, found by name; on a macOS without them the bar has no background.
 
 ## [2.7.3] — 2026-12-21
 

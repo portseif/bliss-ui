@@ -280,6 +280,9 @@ public enum Sizing {
     /// 44px - A custom title bar in a hidden-title-bar window (`WindowTitleBar`)
     public static let titleBarHeight: CGFloat = 44
 
+    /// 24px - How far below a `WindowTitleBar` its progressive blur reaches before it's gone
+    public static let titleBarBlurFade: CGFloat = 24
+
     /// 300px - Default sheet width (small)
     public static let sheetWidthSmall: CGFloat = 300
 

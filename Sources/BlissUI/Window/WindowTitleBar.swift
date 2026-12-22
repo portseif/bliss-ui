@@ -14,6 +14,17 @@
 import AppKit
 import SwiftUI
 
+/// What a `WindowTitleBar` draws behind its controls.
+public enum WindowTitleBarBackground: Sendable {
+    /// Nothing: the bar sits on the window's shell, above the content.
+    case none
+    /// Content that scrolls under the bar blurs away into the window's top edge:
+    /// clear `Sizing.titleBarBlurFade` below the bar, strongest at the edge, and
+    /// no tint. SwiftUI has no such blur, so it's drawn by two private Core
+    /// Animation classes, found by name; on a macOS without them it draws nothing.
+    case progressiveBlur
+}
+
 /// A custom title bar for a hidden-title-bar window.
 ///
 /// ```swift
@@ -31,8 +42,20 @@ import SwiftUI
 /// ```
 ///
 /// Controls in the leading and trailing slots don't drag the window; the rest
-/// of the bar does. It has no background of its own: it sits on the window's
-/// shell (`Color.appShell`).
+/// of the bar does. It has no background of its own by default: it sits on the
+/// window's shell (`Color.appShell`).
+///
+/// For content that runs up under the bar, lay the bar over it and pass
+/// `background: .progressiveBlur`:
+///
+/// ```swift
+/// ScrollViewWithThinIndicator(indicatorTopPadding: Sizing.titleBarHeight + Sizing.titleBarBlurFade) {
+///     page.padding(.top, Sizing.titleBarHeight)
+/// }
+/// .overlay(alignment: .top) {
+///     WindowTitleBar(title: "Inbox", background: .progressiveBlur)
+/// }
+/// ```
 public struct WindowTitleBar<Leading: View, Center: View, Trailing: View>: View {
     /// Where AppKit's zoom button ends: the close, minimize and zoom buttons
     /// sit at 7 / 27 / 47 from the window's edge, 12pt each.
@@ -47,6 +70,7 @@ public struct WindowTitleBar<Leading: View, Center: View, Trailing: View>: View 
     private let height: CGFloat
     private let insetsForTrafficLights: Bool
     private let showsDivider: Bool
+    private let background: WindowTitleBarBackground
     private let centerInset: CGFloat
     private let leading: Leading
     private let center: Center
@@ -60,6 +84,7 @@ public struct WindowTitleBar<Leading: View, Center: View, Trailing: View>: View 
     ///   - insetsForTrafficLights: Leaves room for the traffic lights before the
     ///     leading controls (not in full screen, where there are none).
     ///   - showsDivider: A hairline along the bottom edge.
+    ///   - background: `.progressiveBlur` for a bar laid over content that scrolls under it.
     ///   - centerInset: Shifts the title's centering right by this much — pass
     ///     the sidebar's width to center it over the content pane.
     ///   - leading: Controls after the traffic lights (a sidebar toggle, Back).
@@ -69,6 +94,7 @@ public struct WindowTitleBar<Leading: View, Center: View, Trailing: View>: View 
         height: CGFloat = Sizing.titleBarHeight,
         insetsForTrafficLights: Bool = true,
         showsDivider: Bool = false,
+        background: WindowTitleBarBackground = .none,
         centerInset: CGFloat = 0,
         @ViewBuilder leading: () -> Leading,
         @ViewBuilder center: () -> Center,
@@ -77,6 +103,7 @@ public struct WindowTitleBar<Leading: View, Center: View, Trailing: View>: View 
         self.height = height
         self.insetsForTrafficLights = insetsForTrafficLights
         self.showsDivider = showsDivider
+        self.background = background
         self.centerInset = centerInset
         self.leading = leading()
         self.center = center()
@@ -120,6 +147,14 @@ public struct WindowTitleBar<Leading: View, Center: View, Trailing: View>: View 
                     .frame(height: 1)
             }
         }
+        .background {
+            if background == .progressiveBlur {
+                // From the window's top edge, even where the safe area holds the bar below it.
+                ProgressiveBlur()
+                    .padding(.bottom, -Sizing.titleBarBlurFade)
+                    .ignoresSafeArea(edges: .top)
+            }
+        }
         .animation(Animations.pane, value: isFullScreen)
         .onWindow { window in
             isFullScreen = window.styleMask.contains(.fullScreen)
@@ -140,10 +175,11 @@ extension WindowTitleBar where Center == EmptyView {
         height: CGFloat = Sizing.titleBarHeight,
         insetsForTrafficLights: Bool = true,
         showsDivider: Bool = false,
+        background: WindowTitleBarBackground = .none,
         @ViewBuilder leading: () -> Leading,
         @ViewBuilder trailing: () -> Trailing
     ) {
-        self.init(height: height, insetsForTrafficLights: insetsForTrafficLights, showsDivider: showsDivider, leading: leading, center: { EmptyView() }, trailing: trailing)
+        self.init(height: height, insetsForTrafficLights: insetsForTrafficLights, showsDivider: showsDivider, background: background, leading: leading, center: { EmptyView() }, trailing: trailing)
     }
 }
 
@@ -153,9 +189,10 @@ extension WindowTitleBar where Leading == EmptyView, Trailing == EmptyView {
         height: CGFloat = Sizing.titleBarHeight,
         insetsForTrafficLights: Bool = true,
         showsDivider: Bool = false,
+        background: WindowTitleBarBackground = .none,
         @ViewBuilder center: () -> Center
     ) {
-        self.init(height: height, insetsForTrafficLights: insetsForTrafficLights, showsDivider: showsDivider, leading: { EmptyView() }, center: center, trailing: { EmptyView() })
+        self.init(height: height, insetsForTrafficLights: insetsForTrafficLights, showsDivider: showsDivider, background: background, leading: { EmptyView() }, center: center, trailing: { EmptyView() })
     }
 }
 
@@ -195,6 +232,7 @@ extension WindowTitleBar where Center == WindowTitleBarTitle {
     ///   - height: The bar's height.
     ///   - insetsForTrafficLights: Room for the traffic lights before `leading`.
     ///   - showsDivider: A hairline along the bottom edge.
+    ///   - background: `.progressiveBlur` for a bar laid over content that scrolls under it.
     ///   - centerInset: Shifts the title's centering right (a sidebar's width).
     ///   - leading: Controls after the traffic lights.
     ///   - trailing: Controls on the trailing edge.
@@ -204,6 +242,7 @@ extension WindowTitleBar where Center == WindowTitleBarTitle {
         height: CGFloat = Sizing.titleBarHeight,
         insetsForTrafficLights: Bool = true,
         showsDivider: Bool = false,
+        background: WindowTitleBarBackground = .none,
         centerInset: CGFloat = 0,
         @ViewBuilder leading: () -> Leading,
         @ViewBuilder trailing: () -> Trailing
@@ -212,6 +251,7 @@ extension WindowTitleBar where Center == WindowTitleBarTitle {
             height: height,
             insetsForTrafficLights: insetsForTrafficLights,
             showsDivider: showsDivider,
+            background: background,
             centerInset: centerInset,
             leading: leading,
             center: { WindowTitleBarTitle(title, subtitle: subtitle) },
@@ -227,12 +267,14 @@ extension WindowTitleBar where Leading == EmptyView, Center == WindowTitleBarTit
         subtitle: LocalizedStringKey? = nil,
         height: CGFloat = Sizing.titleBarHeight,
         insetsForTrafficLights: Bool = true,
-        showsDivider: Bool = false
+        showsDivider: Bool = false,
+        background: WindowTitleBarBackground = .none
     ) {
         self.init(
             height: height,
             insetsForTrafficLights: insetsForTrafficLights,
             showsDivider: showsDivider,
+            background: background,
             leading: { EmptyView() },
             center: { WindowTitleBarTitle(title, subtitle: subtitle) },
             trailing: { EmptyView() }
@@ -260,4 +302,22 @@ extension WindowTitleBar where Leading == EmptyView, Center == WindowTitleBarTit
         WindowTitleBar(title: "Inbox", subtitle: "12 unread")
     }
     .background(Color.appShell)
+}
+
+#Preview("Window title bar, progressive blur", traits: .fixedLayout(width: 640, height: 240)) {
+    ScrollViewWithThinIndicator(indicatorTopPadding: Sizing.titleBarHeight + Sizing.titleBarBlurFade) {
+        VStack(spacing: Spacing.sm) {
+            ForEach(0..<12, id: \.self) { rowIndex in
+                RoundedRectangle(cornerRadius: Sizing.radiusLarge)
+                    .fill(rowIndex.isMultiple(of: 2) ? Color.accent : Color.secondary)
+                    .frame(height: 48)
+            }
+        }
+        .padding(Spacing.lg)
+        .padding(.top, Sizing.titleBarHeight)
+    }
+    .overlay(alignment: .top) {
+        WindowTitleBar(title: "Inbox", subtitle: "12 unread", background: .progressiveBlur)
+    }
+    .background(Color.windowBackground)
 }
