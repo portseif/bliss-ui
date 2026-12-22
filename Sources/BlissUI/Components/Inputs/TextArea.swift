@@ -47,6 +47,7 @@ public struct TextArea: View {
     private let onCommandReturn: (() -> Void)?
     /// Off when a container draws the box itself (`MessageComposer`); see `embedded`.
     private var showsBox = true
+    private var embeddedFocusRequest = 0
     private var embeddedFocusChange: ((Bool) -> Void)?
     private var onReturn: ((NSEvent.ModifierFlags) -> Bool)?
 
@@ -106,7 +107,7 @@ public struct TextArea: View {
                 lineLimit: lineLimit,
                 characterLimit: characterLimit,
                 isEnabled: isEnabled,
-                focusRequest: focusRequest,
+                focusRequest: focusRequest + embeddedFocusRequest,
                 onFocusChange: { focused in
                     isFocused = focused
                     embeddedFocusChange?(focused)
@@ -136,8 +137,10 @@ public struct TextArea: View {
     /// text view's focus reported so the container can ring its box, and Return
     /// handed to the container first. `onReturn` gets the key's modifiers and
     /// returns true when it took the key (send); false inserts a plain newline.
-    /// `onCommandReturn` takes ⌘Return the same way.
+    /// `onCommandReturn` takes ⌘Return the same way. A new `focusRequest` puts the
+    /// caret in the text.
     func embedded(
+        focusRequest: Int = 0,
         onFocusChange: @escaping (Bool) -> Void,
         onReturn: @escaping (NSEvent.ModifierFlags) -> Bool,
         onCommandReturn: (() -> Void)? = nil
@@ -148,6 +151,7 @@ public struct TextArea: View {
             isBordered: isBordered, onCommandReturn: onCommandReturn ?? self.onCommandReturn
         )
         copy.showsBox = false
+        copy.embeddedFocusRequest = focusRequest
         copy.embeddedFocusChange = onFocusChange
         copy.onReturn = onReturn
         return copy

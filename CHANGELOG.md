@@ -4,6 +4,11 @@ All notable changes to BlissUI. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Added
+
+- `MessageComposer(showsSendButton: false)` leaves out the send button, for a composer that only sends from the keyboard.
+- `MessageComposer(focusRequest:)` puts the caret in the message each time the number changes, so a shortcut can jump to the composer.
+
 ## [2.7.3] — 2026-12-21
 
 Pale custom accents fill darker in light mode, so switches and selection marks read on white.

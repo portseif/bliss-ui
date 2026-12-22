@@ -19,6 +19,11 @@ import BlissUI
         _ = MessageComposer("Message", text: .constant(""), cornerRadius: 8, onSend: {}) {
             Button("Emoji") {}
         }
+        // Sends from the keyboard only, focused by a shortcut.
+        _ = MessageComposer("Message", text: .constant(""), showsSendButton: false, focusRequest: 1, onSend: {})
+        _ = MessageComposer("Message", text: .constant(""), showsSendButton: false, focusRequest: 1, onSend: {}) {
+            Button("Emoji") {}
+        }
     }
 
     @Test func attachmentsKeepTheirValues() {

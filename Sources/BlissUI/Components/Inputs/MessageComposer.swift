@@ -59,6 +59,8 @@ public struct MessageComposer<Toolbar: View>: View {
     private let monospaced: Bool
     private let sendsOnReturn: Bool
     private let isSending: Bool
+    private let showsSendButton: Bool
+    private let focusRequest: Int
     private let cornerRadius: CGFloat?
     private let onSend: () -> Void
     private let onAttach: (() -> Void)?
@@ -79,6 +81,9 @@ public struct MessageComposer<Toolbar: View>: View {
     ///   - sendsOnReturn: Return sends and ⇧Return types a newline. Off, Return
     ///     types a newline and ⌘Return sends (a comment box).
     ///   - isSending: Puts the send button in its loading state.
+    ///   - showsSendButton: Off for a composer that only sends from the keyboard.
+    ///   - focusRequest: Change it (add one) to put the caret in the message, for a
+    ///     shortcut that jumps to the composer.
     ///   - cornerRadius: The box's corners, replacing the ones `controlShape`
     ///     gives. Inside a rounded card, pass the card's radius less the gap
     ///     around the composer so the two corners are concentric.
@@ -95,6 +100,8 @@ public struct MessageComposer<Toolbar: View>: View {
         monospaced: Bool = false,
         sendsOnReturn: Bool = true,
         isSending: Bool = false,
+        showsSendButton: Bool = true,
+        focusRequest: Int = 0,
         cornerRadius: CGFloat? = nil,
         onSend: @escaping () -> Void,
         onAttach: (() -> Void)? = nil,
@@ -109,6 +116,8 @@ public struct MessageComposer<Toolbar: View>: View {
         self.monospaced = monospaced
         self.sendsOnReturn = sendsOnReturn
         self.isSending = isSending
+        self.showsSendButton = showsSendButton
+        self.focusRequest = focusRequest
         self.cornerRadius = cornerRadius
         self.onSend = onSend
         self.onAttach = onAttach
@@ -130,7 +139,7 @@ public struct MessageComposer<Toolbar: View>: View {
 
             // The editor already insets its text by `textInset`; this pads it the rest of the way.
             TextArea(title, text: $text, prompt: prompt, lineLimit: lineLimit, characterLimit: characterLimit, monospaced: monospaced)
-                .embedded(onFocusChange: { isFocused = $0 }, onReturn: handleReturn, onCommandReturn: send)
+                .embedded(focusRequest: focusRequest, onFocusChange: { isFocused = $0 }, onReturn: handleReturn, onCommandReturn: send)
                 .padding(.horizontal, inset - TextAreaEditor.textInset.width)
                 .padding(.top, hasChips ? 0 : inset - TextAreaEditor.textInset.height)
 
@@ -140,7 +149,9 @@ public struct MessageComposer<Toolbar: View>: View {
                 }
                 toolbar
                 Spacer(minLength: 0)
-                sendButton
+                if showsSendButton {
+                    sendButton
+                }
             }
             .padding([.horizontal, .bottom], inset)
         }
@@ -222,6 +233,8 @@ extension MessageComposer where Toolbar == EmptyView {
         monospaced: Bool = false,
         sendsOnReturn: Bool = true,
         isSending: Bool = false,
+        showsSendButton: Bool = true,
+        focusRequest: Int = 0,
         cornerRadius: CGFloat? = nil,
         onSend: @escaping () -> Void,
         onAttach: (() -> Void)? = nil
@@ -236,6 +249,8 @@ extension MessageComposer where Toolbar == EmptyView {
             monospaced: monospaced,
             sendsOnReturn: sendsOnReturn,
             isSending: isSending,
+            showsSendButton: showsSendButton,
+            focusRequest: focusRequest,
             cornerRadius: cornerRadius,
             onSend: onSend,
             onAttach: onAttach,
