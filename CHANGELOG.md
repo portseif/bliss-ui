@@ -4,6 +4,10 @@ All notable changes to BlissUI. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+## [2.7.6] — 2026-12-23
+
+A Zoom to fit button on the canvas's zoom control, and fitting that allows for a title bar.
+
 ### Added
 
 - `CanvasZoomControl(showsFitButton: true)` has a Zoom to fit button after the +, as well as the one in its menu.
@@ -309,7 +313,8 @@ The first tagged release — the StackMe component set, extracted into a package
 - The library's own strings in 10 languages (de, en, es, fr, it, ja, ko, pt-BR, ru, zh-Hans).
 - `BlissCatalog`, a demo app of every component built on the public API, and `scripts/screenshots.sh`, which regenerates the README images from it.
 
-[Unreleased]: https://github.com/portseif/bliss-ui/compare/2.7.5...HEAD
+[Unreleased]: https://github.com/portseif/bliss-ui/compare/2.7.6...HEAD
+[2.7.6]: https://github.com/portseif/bliss-ui/releases/tag/2.7.6
 [2.7.5]: https://github.com/portseif/bliss-ui/releases/tag/2.7.5
 [2.7.4]: https://github.com/portseif/bliss-ui/releases/tag/2.7.4
 [2.7.3]: https://github.com/portseif/bliss-ui/releases/tag/2.7.3
