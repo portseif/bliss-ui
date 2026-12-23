@@ -4,6 +4,10 @@ All notable changes to BlissUI. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+## [2.7.7] — 2026-12-23
+
+Settings' first section scrolls all the way to the top.
+
 ### Fixed
 
 - Picking the first section of a `SettingsScrollView` scrolls all the way to the top in a window with a title bar. It stopped a title bar's height short, with the heading against the bar.
@@ -317,7 +321,8 @@ The first tagged release — the StackMe component set, extracted into a package
 - The library's own strings in 10 languages (de, en, es, fr, it, ja, ko, pt-BR, ru, zh-Hans).
 - `BlissCatalog`, a demo app of every component built on the public API, and `scripts/screenshots.sh`, which regenerates the README images from it.
 
-[Unreleased]: https://github.com/portseif/bliss-ui/compare/2.7.6...HEAD
+[Unreleased]: https://github.com/portseif/bliss-ui/compare/2.7.7...HEAD
+[2.7.7]: https://github.com/portseif/bliss-ui/releases/tag/2.7.7
 [2.7.6]: https://github.com/portseif/bliss-ui/releases/tag/2.7.6
 [2.7.5]: https://github.com/portseif/bliss-ui/releases/tag/2.7.5
 [2.7.4]: https://github.com/portseif/bliss-ui/releases/tag/2.7.4
