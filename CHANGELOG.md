@@ -4,6 +4,10 @@ All notable changes to BlissUI. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Fixed
+
+- Picking the first section of a `SettingsScrollView` scrolls all the way to the top in a window with a title bar. It stopped a title bar's height short, with the heading against the bar.
+
 ## [2.7.6] — 2026-12-23
 
 A Zoom to fit button on the canvas's zoom control, and fitting that allows for a title bar.

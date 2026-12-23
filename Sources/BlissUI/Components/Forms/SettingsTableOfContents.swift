@@ -443,17 +443,16 @@ final class FormScrollTarget {
     weak var scrollView: NSScrollView?
     var sectionFrames: [AnyHashable: CGRect] = [:]
 
-    /// Scrolls the form down by `distance` points (up when negative), clamped
-    /// to its content.
+    /// Scrolls the form down by `distance` points (up when negative), as far as
+    /// it goes. `constrainBoundsRect` counts the content insets: a form that
+    /// runs under a title bar has its top above 0.
     func scroll(by distance: CGFloat) {
         guard let scrollView, let documentView = scrollView.documentView else { return }
         let clipView = scrollView.contentView
-        let maximumOffset = max(0, documentView.frame.height - clipView.bounds.height)
-        let currentOffset = clipView.bounds.origin.y
+        var bounds = clipView.bounds
         // A flipped document grows downward; a plain one grows upward.
-        let proposedOffset = documentView.isFlipped ? currentOffset + distance : currentOffset - distance
-        let offset = min(max(proposedOffset, 0), maximumOffset)
-        clipView.scroll(to: NSPoint(x: clipView.bounds.origin.x, y: offset))
+        bounds.origin.y += documentView.isFlipped ? distance : -distance
+        clipView.scroll(to: clipView.constrainBoundsRect(bounds).origin)
         scrollView.reflectScrolledClipView(clipView)
     }
 }

@@ -1,3 +1,4 @@
+import AppKit
 import CoreGraphics
 import Foundation
 import SwiftUI
@@ -52,6 +53,30 @@ import Testing
         // Well below the viewport again: lets go.
         let scrolledUp: [AnyHashable: CGRect] = ["general": frame(minY: -100), "privacy": frame(minY: 500, height: 300)]
         #expect(!SettingsScrollSpy.isAtBottom(wasAtBottom: true, frames: scrolledUp, lastSection: "privacy", viewportHeight: viewport))
+    }
+
+    // MARK: Jumps
+
+    private final class FlippedView: NSView {
+        override var isFlipped: Bool { true }
+    }
+
+    @Test func jumpsReachTheTopUnderATitleBar() throws {
+        // A form that runs under a 32pt title bar rests at -32, not 0.
+        let scrollView = NSScrollView(frame: CGRect(x: 0, y: 0, width: 400, height: 500))
+        scrollView.automaticallyAdjustsContentInsets = false
+        scrollView.contentInsets = NSEdgeInsets(top: 32, left: 0, bottom: 0, right: 0)
+        scrollView.documentView = FlippedView(frame: CGRect(x: 0, y: 0, width: 400, height: 2_000))
+        let target = FormScrollTarget()
+        target.scrollView = scrollView
+        let clipView = scrollView.contentView
+
+        target.scroll(by: 5_000)
+        #expect(clipView.bounds.minY == 1_500)
+        target.scroll(by: -5_000)
+        #expect(clipView.bounds.minY == -32)
+        target.scroll(by: 332)
+        #expect(clipView.bounds.minY == 300)
     }
 
     // MARK: Option grid
