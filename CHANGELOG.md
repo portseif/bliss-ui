@@ -7,6 +7,7 @@ All notable changes to BlissUI. The format follows [Keep a Changelog](https://ke
 ### Fixed
 
 - `MenuSection`'s heading sits as far from the menu's top edge as from its side, where it had 14pt above it and 2pt below.
+- `MessageComposer`'s text lines up with the icon in the bar's first button, where it started up to 10pt to the left of it, at the button's clear edge.
 
 ## [2.7.4] — 2026-12-22
 

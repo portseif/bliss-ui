@@ -47,8 +47,9 @@ public struct ComposerAttachment: Identifiable, Hashable, Sendable {
 /// ⇧Return inserts a newline. Pass `attachments: nil` for a composer without
 /// attachments: the chips row and the attach button both go. The bar's
 /// buttons are `Sizing.controlDefault` tall: a toolbar action goes in a
-/// regular `ToolbarIconButtonStyle()`. The text, the chips and the bar's
-/// buttons all sit `Spacing.sm` in from the box's edge.
+/// regular `ToolbarIconButtonStyle()`. The chips and the bar's buttons sit
+/// `Spacing.sm` in from the box's edge, and the text lines up with the icon in
+/// the first of those buttons, not with the button's clear edge.
 public struct MessageComposer<Toolbar: View>: View {
     private let title: LocalizedStringResource
     @Binding private var text: String
@@ -128,6 +129,13 @@ public struct MessageComposer<Toolbar: View>: View {
         text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    /// How far in the text starts: level with the icon in the bar's first button, or at the
+    /// box's own inset when nothing is under the text to line up with.
+    private var textInset: CGFloat {
+        if attachments != nil { return MessageComposerMetrics.inset + MessageComposerMetrics.attachIconInset }
+        return Toolbar.self == EmptyView.self ? MessageComposerMetrics.inset : MessageComposerMetrics.inset + Spacing.sm
+    }
+
     public var body: some View {
         let hasChips = attachments.map { !$0.wrappedValue.isEmpty } ?? false
         let inset = MessageComposerMetrics.inset
@@ -140,7 +148,7 @@ public struct MessageComposer<Toolbar: View>: View {
             // The editor already insets its text by `textInset`; this pads it the rest of the way.
             TextArea(title, text: $text, prompt: prompt, lineLimit: lineLimit, characterLimit: characterLimit, monospaced: monospaced)
                 .embedded(focusRequest: focusRequest, onFocusChange: { isFocused = $0 }, onReturn: handleReturn, onCommandReturn: send)
-                .padding(.horizontal, inset - TextAreaEditor.textInset.width)
+                .padding(.horizontal, textInset - TextAreaEditor.textInset.width)
                 .padding(.top, hasChips ? 0 : inset - TextAreaEditor.textInset.height)
 
             HStack(spacing: Spacing.xs) {
@@ -216,9 +224,13 @@ public struct MessageComposer<Toolbar: View>: View {
 }
 
 enum MessageComposerMetrics {
-    /// The one gap between the box's edge and what's in it — the first line of
-    /// text, the chips, the bar's buttons — on every side.
+    /// The gap between the box's edge and the chips and the bar's buttons on every side, and
+    /// over the first line of text.
     static let inset = Spacing.sm
+
+    /// From the attach button's edge to its paperclip: the style's side padding, which it only
+    /// has on macOS 26, then half of what the glyph leaves of the button's square.
+    static let attachIconInset = (isTahoeOrLater ? Spacing.insetSpacing : 0) + (Sizing.controlDefault - Sizing.iconSmall) / 2
 }
 
 extension MessageComposer where Toolbar == EmptyView {
