@@ -4,6 +4,10 @@ All notable changes to BlissUI. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Fixed
+
+- `MenuSection`'s heading sits as far from the menu's top edge as from its side, where it had 14pt above it and 2pt below.
+
 ## [2.7.4] — 2026-12-22
 
 A title bar that blurs what scrolls under it, and a composer that can drop its send button and take focus.

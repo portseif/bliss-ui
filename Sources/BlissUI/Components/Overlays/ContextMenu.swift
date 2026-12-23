@@ -80,18 +80,20 @@ public struct MenuDivider: View {
 public struct MenuSectionHeader: View {
     private let title: LocalizedStringKey
     private let leadingInset: CGFloat
+    private let topInset: CGFloat
 
     /// - Parameter title: Looked up in your app's strings like `Text("…")`;
     ///   pass `.verbatim(name)` for a name that isn't.
     public init(_ title: LocalizedStringKey) {
-        self.init(title, leadingInset: Spacing.menuRowPaddingH)
+        self.init(title, leadingInset: Spacing.menuRowPaddingH, topInset: Spacing.sm)
     }
 
     /// A heading lined up with something other than the rows' text: a
     /// `MenuSection`'s inset panel.
-    init(_ title: LocalizedStringKey, leadingInset: CGFloat) {
+    init(_ title: LocalizedStringKey, leadingInset: CGFloat, topInset: CGFloat) {
         self.title = title
         self.leadingInset = leadingInset
+        self.topInset = topInset
     }
 
     public var body: some View {
@@ -103,7 +105,7 @@ public struct MenuSectionHeader: View {
             .lineLimit(1)
             .padding(.leading, leadingInset)
             .padding(.trailing, Spacing.menuRowPaddingH)
-            .padding(.top, Spacing.sm)
+            .padding(.top, topInset)
             .padding(.bottom, Spacing.hairline)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
@@ -148,7 +150,8 @@ public struct MenuSection<Content: View>: View {
     public var body: some View {
         let shape = RoundedRectangle(cornerRadius: Sizing.radiusMedium, style: .continuous)
         VStack(alignment: .leading, spacing: 0) {
-            MenuSectionHeader(title, leadingInset: Spacing.insetSpacing)
+            // As far from the menu's top as from its side.
+            MenuSectionHeader(title, leadingInset: Spacing.insetSpacing, topInset: Spacing.insetSpacing)
             VStack(alignment: .leading, spacing: MenuRowMetrics.rowSpacing) {
                 content
             }
