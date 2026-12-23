@@ -175,7 +175,8 @@ private struct InfiniteCanvasDemo: View {
             }
             .onGeometryChange(for: CGSize.self) { $0.size } action: { viewportSize = $0 }
             .overlay(alignment: .bottomLeading) {
-                CanvasZoomControl(viewport: $viewport, viewportSize: viewportSize, contentBounds: CatalogCanvasScreen.bounds(of: screens))
+                CanvasZoomControl(viewport: $viewport, viewportSize: viewportSize, contentBounds: CatalogCanvasScreen.bounds(of: screens),
+                                  showsFitButton: true)
                     .padding(Spacing.md)
             }
             .frame(height: 360)

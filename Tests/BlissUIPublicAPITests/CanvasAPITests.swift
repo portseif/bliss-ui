@@ -52,5 +52,7 @@ import BlissUI
         _ = CanvasZoomControl(viewport: .constant(CanvasViewport()), viewportSize: CGSize(width: 800, height: 600))
         _ = CanvasZoomControl(viewport: .constant(CanvasViewport()), viewportSize: CGSize(width: 800, height: 600),
                               contentBounds: cards[0].rect, showsShortcuts: true)
+        _ = CanvasZoomControl(viewport: .constant(CanvasViewport()), viewportSize: CGSize(width: 800, height: 600), topInset: 44,
+                              contentBounds: cards[0].rect, showsFitButton: true)
     }
 }

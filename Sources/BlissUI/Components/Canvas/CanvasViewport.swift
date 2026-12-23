@@ -81,20 +81,25 @@ public nonisolated struct CanvasViewport: Equatable, Sendable {
     /// Centers `canvasRect` in a view of `viewportSize` and zooms until it fills the view
     /// less `margin` on every side, never past `maximumScale` (100% by default, so a
     /// single small card isn't blown up). Does nothing for an empty rect or view.
+    ///
+    /// `topInset` is how much of the view's top something covers, such as a title bar the
+    /// canvas runs under: the rect fits in what's below it.
     public mutating func fit(
         _ canvasRect: CGRect,
         in viewportSize: CGSize,
+        topInset: CGFloat = 0,
         margin: CGFloat = CanvasViewport.defaultFitMargin,
         maximumScale: CGFloat = 1
     ) {
-        guard canvasRect.width > 0, canvasRect.height > 0, viewportSize.width > 0, viewportSize.height > 0 else { return }
+        let visibleHeight = viewportSize.height - topInset
+        guard canvasRect.width > 0, canvasRect.height > 0, viewportSize.width > 0, visibleHeight > 0 else { return }
         // A view smaller than its margins still gets a sliver to fit into.
         let availableWidth = max(viewportSize.width - margin * 2, viewportSize.width / 4)
-        let availableHeight = max(viewportSize.height - margin * 2, viewportSize.height / 4)
+        let availableHeight = max(visibleHeight - margin * 2, visibleHeight / 4)
         let fittedScale = min(availableWidth / canvasRect.width, availableHeight / canvasRect.height, maximumScale)
         scale = min(max(fittedScale, scaleRange.lowerBound), scaleRange.upperBound)
         offset = CGSize(width: (viewportSize.width - canvasRect.width * scale) / 2 - canvasRect.minX * scale,
-                        height: (viewportSize.height - canvasRect.height * scale) / 2 - canvasRect.minY * scale)
+                        height: topInset + (visibleHeight - canvasRect.height * scale) / 2 - canvasRect.minY * scale)
     }
 
     // MARK: - Visibility

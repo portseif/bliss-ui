@@ -65,6 +65,17 @@ import Testing
         #expect(abs(screenRect.midY - viewportSize.height / 2) < 0.0001)
     }
 
+    @Test func fitStaysBelowWhatCoversTheTop() {
+        var viewport = CanvasViewport()
+        let content = CGRect(x: 1_000, y: 500, width: 2_000, height: 1_000)
+        viewport.fit(content, in: CGSize(width: 2_000, height: 784), topInset: 44)
+        // 740 of height is below the bar and 500 of it inside the margins; height binds.
+        #expect(abs(viewport.scale - 0.5) < 0.0001)
+        let screenRect = viewport.screenRect(forCanvasRect: content)
+        #expect(abs(screenRect.midX - 1_000) < 0.0001)
+        #expect(abs(screenRect.midY - (44 + 740 / 2)) < 0.0001)
+    }
+
     @Test func fitNeverBlowsUpSmallContent() {
         var viewport = CanvasViewport()
         viewport.fit(CGRect(x: 0, y: 0, width: 100, height: 80), in: CGSize(width: 1_200, height: 800))

@@ -4,6 +4,11 @@ All notable changes to BlissUI. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Added
+
+- `CanvasZoomControl(showsFitButton: true)` has a Zoom to fit button after the +, as well as the one in its menu.
+- `topInset` on `CanvasZoomControl` and `CanvasViewport.fit` is how much of the view's top a title bar covers, so content fits and zooms in what's below it.
+
 ## [2.7.5] — 2026-12-23
 
 Even spacing over a menu section's heading, and composer text that lines up with the icons under it.
