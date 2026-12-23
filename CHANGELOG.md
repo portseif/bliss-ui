@@ -4,6 +4,10 @@ All notable changes to BlissUI. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+## [2.7.5] — 2026-12-23
+
+Even spacing over a menu section's heading, and composer text that lines up with the icons under it.
+
 ### Fixed
 
 - `MenuSection`'s heading sits as far from the menu's top edge as from its side, where it had 14pt above it and 2pt below.
@@ -300,7 +304,8 @@ The first tagged release — the StackMe component set, extracted into a package
 - The library's own strings in 10 languages (de, en, es, fr, it, ja, ko, pt-BR, ru, zh-Hans).
 - `BlissCatalog`, a demo app of every component built on the public API, and `scripts/screenshots.sh`, which regenerates the README images from it.
 
-[Unreleased]: https://github.com/portseif/bliss-ui/compare/2.7.4...HEAD
+[Unreleased]: https://github.com/portseif/bliss-ui/compare/2.7.5...HEAD
+[2.7.5]: https://github.com/portseif/bliss-ui/releases/tag/2.7.5
 [2.7.4]: https://github.com/portseif/bliss-ui/releases/tag/2.7.4
 [2.7.3]: https://github.com/portseif/bliss-ui/releases/tag/2.7.3
 [2.7.2]: https://github.com/portseif/bliss-ui/releases/tag/2.7.2
