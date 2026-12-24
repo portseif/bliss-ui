@@ -4,6 +4,10 @@ All notable changes to BlissUI. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+## [2.7.8] — 2026-12-24
+
+Closing a window no longer crashes the app.
+
 ### Fixed
 
 - Closing a window no longer crashes the app when its views update one last time as it's freed. The code that decides whether a window can be dragged kept a weak reference to it, which can't be made at that point.
@@ -326,7 +330,8 @@ The first tagged release — the StackMe component set, extracted into a package
 - The library's own strings in 10 languages (de, en, es, fr, it, ja, ko, pt-BR, ru, zh-Hans).
 - `BlissCatalog`, a demo app of every component built on the public API, and `scripts/screenshots.sh`, which regenerates the README images from it.
 
-[Unreleased]: https://github.com/portseif/bliss-ui/compare/2.7.7...HEAD
+[Unreleased]: https://github.com/portseif/bliss-ui/compare/2.7.8...HEAD
+[2.7.8]: https://github.com/portseif/bliss-ui/releases/tag/2.7.8
 [2.7.7]: https://github.com/portseif/bliss-ui/releases/tag/2.7.7
 [2.7.6]: https://github.com/portseif/bliss-ui/releases/tag/2.7.6
 [2.7.5]: https://github.com/portseif/bliss-ui/releases/tag/2.7.5
