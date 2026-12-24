@@ -4,6 +4,14 @@ All notable changes to BlissUI. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+Menu sections with quieter spacing: the rows fill their panel, and the headings read as headings.
+
+### Changed
+
+- `MenuSection`'s rows run from side to side of its panel, so their icons and titles line up with rows outside it. They sat 3pt further in. A hovered row fills its whole width, and the keyboard ring sits inside it. Stack sections with `Spacing.xs`, where it was `Spacing.xxs`. Content that isn't a row now needs its own padding.
+- `MenuSectionHeader` and `MenuSection`'s heading are 10pt medium capitals in the secondary tone, in line with the rows' icons, instead of 9pt widely spaced ones in the tertiary tone.
+- `QuickActionMenuItem`'s `detail` is in the secondary tone, and its checkmark in the title's.
+
 ## [2.7.8] — 2026-12-24
 
 Closing a window no longer crashes the app.

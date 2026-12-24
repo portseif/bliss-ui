@@ -31,6 +31,35 @@ enum MenuRowMetrics {
     static let flyoutYOffset: CGFloat = 34
 }
 
+extension EnvironmentValues {
+    /// Set for the rows of a `MenuSection`, which run to the sides of its panel.
+    @Entry var isInMenuSection = false
+}
+
+/// A menu row's inset, fill and focus ring. In a `MenuSection` the rows touch,
+/// so each takes half the gap between rows into its own padding; the fill is
+/// square, for the panel to clip; and the ring moves in, where it's whole.
+struct MenuRowChrome: ViewModifier {
+    let fill: Color
+    let isFocused: Bool
+
+    @Environment(\.isInMenuSection) private var isInSection
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, MenuRowMetrics.horizontalPadding)
+            .padding(.vertical, MenuRowMetrics.verticalPadding + (isInSection ? MenuRowMetrics.rowSpacing / 2 : 0))
+            // Full-width so trailing content right-aligns whether the parent menu
+            // is fixed width or auto-sizing (`.fixedSize`).
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: isInSection ? 0 : MenuRowMetrics.cornerRadius, style: .continuous)
+                    .fill(fill)
+            )
+            .focusRing(isFocused: isFocused, cornerRadius: MenuRowMetrics.cornerRadius, padding: isInSection ? Spacing.ringOutset : 0)
+    }
+}
+
 // MARK: - Quick Action Fly-out Row
 
 /// Root-menu row that opens a nested submenu (`floatingMenu`) to the trailing
@@ -102,17 +131,11 @@ public struct QuickActionFlyoutRow<Items: View>: View {
                 .font(Typography.captionSmallSemibold)
                 .foregroundStyle(Color.secondary)
         }
-        .padding(.horizontal, MenuRowMetrics.horizontalPadding)
-        .padding(.vertical, MenuRowMetrics.verticalPadding)
-        // Full-width so the chevron right-aligns whether the parent menu is a
-        // fixed width or auto-sizing (`.fixedSize`).
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: MenuRowMetrics.cornerRadius, style: .continuous)
-                .fill(isHovered || isPresented || isKeyboardFocused ? RowTint.hover(colorScheme) : Color.clear)
-        )
         // The row the keys are on (arrows / Tab) carries the focus ring.
-        .focusRing(isFocused: isKeyboardFocused, cornerRadius: MenuRowMetrics.cornerRadius)
+        .modifier(MenuRowChrome(
+            fill: isHovered || isPresented || isKeyboardFocused ? RowTint.hover(colorScheme) : .clear,
+            isFocused: isKeyboardFocused
+        ))
         .contentShape(Rectangle())
         // Hover opens the submenu (and switches away from any sibling). We
         // only set on enter — leaving the row toward its own submenu must NOT
@@ -328,7 +351,7 @@ public struct QuickActionMenuItem: View {
                 if let detail {
                     Text(detail)
                         .font(Typography.caption)
-                        .foregroundStyle(Color.textTertiary)
+                        .foregroundStyle(.secondary)
                 }
 
                 Spacer(minLength: Spacing.lg)
@@ -347,24 +370,15 @@ public struct QuickActionMenuItem: View {
                     BlissSymbol("checkmark")
                         .font(Typography.labelXSmall)
                         .fontWeight(.semibold)
-                        .foregroundStyle(iconColor)
+                        .foregroundStyle(textColor)
                         .opacity(isChecked ? 1 : 0)
                         .frame(width: MenuRowMetrics.iconSlot)
                         .accessibilityHidden(true)
                 }
             }
             .lineLimit(1)
-            .padding(.horizontal, MenuRowMetrics.horizontalPadding)
-            .padding(.vertical, MenuRowMetrics.verticalPadding)
-            // Full-width so trailing content right-aligns whether the parent menu
-            // is fixed width or auto-sizing (`.fixedSize`).
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: MenuRowMetrics.cornerRadius, style: .continuous)
-                    .fill(isHighlighted ? hoverBackgroundColor : Color.clear)
-            )
             // The row the keys are on (arrows / Tab) carries the focus ring.
-            .focusRing(isFocused: isKeyboardFocused && isEnabled, cornerRadius: MenuRowMetrics.cornerRadius)
+            .modifier(MenuRowChrome(fill: isHighlighted ? hoverBackgroundColor : .clear, isFocused: isKeyboardFocused && isEnabled))
             .contentShape(Rectangle())
             .opacity(isEnabled ? 1 : Animations.disabledOpacity)
         }

@@ -37,14 +37,7 @@ struct MenuRowHighlight: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .padding(.horizontal, Spacing.menuRowPaddingH)
-            .padding(.vertical, Spacing.menuRowPaddingV)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background {
-                RoundedRectangle(cornerRadius: Sizing.radiusDefault, style: .continuous)
-                    .fill(fill)
-            }
-            .focusRing(isFocused: isFocused, cornerRadius: Sizing.radiusDefault)
+            .modifier(MenuRowChrome(fill: fill, isFocused: isFocused))
             .contentShape(RoundedRectangle(cornerRadius: Sizing.radiusDefault, style: .continuous))
             .onHover { hovering in
                 isHovering = hovering

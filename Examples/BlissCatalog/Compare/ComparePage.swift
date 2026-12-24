@@ -559,7 +559,7 @@ private struct CompareBlissGroupedMenu: View {
     @Binding var focusedIndex: Int?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.xxs) {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
             ForEach(Array(CompareMenuGroup.all.enumerated()), id: \.offset) { groupIndex, group in
                 MenuSection(LocalizedStringKey(group.title)) {
                     ForEach(Array(group.items.enumerated()), id: \.offset) { offset, item in

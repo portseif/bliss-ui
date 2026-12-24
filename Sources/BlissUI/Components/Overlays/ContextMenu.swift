@@ -76,35 +76,32 @@ public struct MenuDivider: View {
 // MARK: - Section header
 
 /// A small heading over a group of menu rows ("Open with", the item's name):
-/// tiny capitals, widely spaced, in the tertiary tone, at the menu rows' inset.
+/// tiny capitals in the secondary tone, in line with the rows' icons.
 public struct MenuSectionHeader: View {
     private let title: LocalizedStringKey
-    private let leadingInset: CGFloat
     private let topInset: CGFloat
 
     /// - Parameter title: Looked up in your app's strings like `Text("…")`;
     ///   pass `.verbatim(name)` for a name that isn't.
     public init(_ title: LocalizedStringKey) {
-        self.init(title, leadingInset: Spacing.menuRowPaddingH, topInset: Spacing.sm)
+        self.init(title, topInset: Spacing.sm)
     }
 
-    /// A heading lined up with something other than the rows' text: a
-    /// `MenuSection`'s inset panel.
-    init(_ title: LocalizedStringKey, leadingInset: CGFloat, topInset: CGFloat) {
+    /// A heading with less over it: a `MenuSection`'s, whose menu has its own
+    /// inset above.
+    init(_ title: LocalizedStringKey, topInset: CGFloat) {
         self.title = title
-        self.leadingInset = leadingInset
         self.topInset = topInset
     }
 
     public var body: some View {
         Text(title)
-            .font(Typography.labelXTiny)
+            .font(Typography.labelTinySemibold)
             .textCase(.uppercase)
             .tracking(MenuSectionMetrics.headerTracking)
-            .foregroundStyle(Color.textTertiary)
+            .foregroundStyle(.secondary)
             .lineLimit(1)
-            .padding(.leading, leadingInset)
-            .padding(.trailing, Spacing.menuRowPaddingH)
+            .padding(.horizontal, MenuSectionMetrics.headerInset)
             .padding(.top, topInset)
             .padding(.bottom, Spacing.hairline)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -115,17 +112,22 @@ public struct MenuSectionHeader: View {
 // MARK: - Section
 
 enum MenuSectionMetrics {
-    /// The heading's letter spacing: tiny capitals need room to read.
-    static let headerTracking: CGFloat = 1.6
-    /// The group's inset panel: a step darker than the menu around it.
+    /// The heading's letter spacing: tiny capitals need a little room to read.
+    static let headerTracking: CGFloat = 0.3
+    /// Where the heading starts: at the rows' icons, which are narrower than
+    /// the slot they're centered in.
+    static let headerInset: CGFloat = Spacing.md
+    /// The group's panel: a step darker than the menu around it.
     static func groupFill(_ scheme: ColorScheme) -> Color {
         Color.black.opacity(scheme == .dark ? 0.25 : 0.025)
     }
 }
 
-/// A group of menu rows under a heading, held together in an inset panel a
-/// step darker than the menu: a project switcher's Recent projects, a model
-/// picker's providers. Stack sections with `Spacing.xxs` between them.
+/// A group of menu rows under a heading, held together in a panel a step darker
+/// than the menu: a project switcher's Recent projects, a model picker's
+/// providers. The rows run from side to side of it, so they line up with rows
+/// outside it. Stack sections with `Spacing.xs` between them. Content that
+/// isn't a row brings its own padding.
 ///
 /// ```swift
 /// MenuSection("Recent") {
@@ -149,15 +151,17 @@ public struct MenuSection<Content: View>: View {
 
     public var body: some View {
         let shape = RoundedRectangle(cornerRadius: Sizing.radiusMedium, style: .continuous)
-        VStack(alignment: .leading, spacing: 0) {
-            // As far from the menu's top as from its side.
-            MenuSectionHeader(title, leadingInset: Spacing.insetSpacing, topInset: Spacing.insetSpacing)
-            VStack(alignment: .leading, spacing: MenuRowMetrics.rowSpacing) {
+        VStack(alignment: .leading, spacing: Spacing.hairline) {
+            MenuSectionHeader(title, topInset: Spacing.hairline)
+            VStack(alignment: .leading, spacing: 0) {
                 content
             }
-            .padding(Spacing.insetSpacing)
-            .background(MenuSectionMetrics.groupFill(colorScheme), in: shape)
-            .overlay { shape.strokeBorder(Color.menuBorder, lineWidth: 1) }
+            .environment(\.isInMenuSection, true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(MenuSectionMetrics.groupFill(colorScheme))
+            // The first and last rows' fills follow the panel's corners.
+            .clipShape(shape)
+            .overlay { shape.strokeBorder(Color.menuBorder, lineWidth: 1).allowsHitTesting(false) }
         }
     }
 }
@@ -183,9 +187,9 @@ public struct MenuSection<Content: View>: View {
 }
 
 #Preview("Menu sections", traits: .fixedLayout(width: 280, height: 300)) {
-    VStack(alignment: .leading, spacing: Spacing.xxs) {
+    VStack(alignment: .leading, spacing: Spacing.xs) {
         MenuSection("Recent") {
-            QuickActionMenuItem(title: "Neighborhood Bakery", icon: "storefront", isChecked: true) {}
+            QuickActionMenuItem(title: "Neighborhood Bakery", icon: "storefront", isFocused: true, isChecked: true) {}
             QuickActionMenuItem(title: "Northlight Observatory", icon: "sparkles", isChecked: false) {}
         }
         MenuSection("Project") {

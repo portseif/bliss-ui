@@ -901,7 +901,7 @@ private struct CatalogGroupedMenu: View {
     @Binding var isPresented: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.xxs) {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
             MenuSection("Recent") {
                 QuickActionMenuItem(title: "Neighborhood Bakery", icon: "storefront", isChecked: true) { isPresented = false }
                 QuickActionMenuItem(title: "Northlight Observatory", icon: "sparkles", isChecked: false) { isPresented = false }
