@@ -280,6 +280,8 @@ struct RichTextEditorHost: NSViewRepresentable {
                 let location = min(range.location, length)
                 return NSValue(range: NSRange(location: location, length: min(range.length, length - location)))
             }
+            // What was typed was typed into the text this replaces.
+            if storage.string != incoming.string { coordinator.undoManager.removeAllActions() }
             storage.setAttributedString(incoming)
             textView.selectedRanges = selection
         }
@@ -321,6 +323,13 @@ struct RichTextEditorHost: NSViewRepresentable {
         var lastFocusRequest = 0
         private var lastReportedHeight: CGFloat = 0
         private var lastReportedOffset: CGFloat = 0
+
+        /// Its own, so undo stays with the text it was typed in. On the window's
+        /// the typing would be mixed with the app's own changes, and would
+        /// outlive the text view, where undoing it crashes.
+        let undoManager = UndoManager()
+
+        func undoManager(for view: NSTextView) -> UndoManager? { undoManager }
 
         init(parent: RichTextEditorHost) {
             self.parent = parent

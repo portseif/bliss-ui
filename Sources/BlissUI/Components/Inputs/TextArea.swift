@@ -423,6 +423,8 @@ struct TextAreaEditor: NSViewRepresentable {
             }
             textView.string = text
             textView.selectedRanges = selection
+            // What was typed was typed into the text this replaced.
+            coordinator.undoManager.removeAllActions()
         }
         if textView.accessibilityLabel() != accessibilityLabel { textView.setAccessibilityLabel(accessibilityLabel) }
         let font = fontStyle.nsFont
@@ -473,6 +475,13 @@ struct TextAreaEditor: NSViewRepresentable {
         private let measuringLayoutManager = NSLayoutManager()
         private let measuringContainer = NSTextContainer()
         private var cachedMeasurement: (text: String, width: CGFloat, font: NSFont, height: CGFloat)?
+
+        /// Its own, so undo stays with the text it was typed in. On the window's
+        /// the typing would be mixed with the app's own changes, and would
+        /// outlive the text view, where undoing it crashes.
+        let undoManager = UndoManager()
+
+        func undoManager(for view: NSTextView) -> UndoManager? { undoManager }
 
         init(parent: TextAreaEditor) {
             self.parent = parent

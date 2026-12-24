@@ -12,6 +12,10 @@ Menu sections with quieter spacing: the rows fill their panel, and the headings 
 - `MenuSectionHeader` and `MenuSection`'s heading are 10pt medium capitals in the secondary tone, in line with the rows' icons, instead of 9pt widely spaced ones in the tertiary tone.
 - `QuickActionMenuItem`'s `detail` is in the secondary tone, and its checkmark in the title's.
 
+### Fixed
+
+- `TextArea`, `MessageComposer` and `RichTextEditor` keep their own undo. Typing used to go on the window's undo stack, where it was mixed with the app's changes, and undoing it after the text view was gone crashed the app.
+
 ## [2.7.8] — 2026-12-24
 
 Closing a window no longer crashes the app.
