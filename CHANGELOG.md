@@ -4,6 +4,11 @@ All notable changes to BlissUI. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Fixed
+
+- Closing a window no longer crashes the app when its views update one last time as it's freed. The code that decides whether a window can be dragged kept a weak reference to it, which can't be made at that point.
+- A window whose `isMovable` you've turned off stays that way. The sheet host turned it back on with every update, even with no sheet open.
+
 ## [2.7.7] — 2026-12-23
 
 Settings' first section scrolls all the way to the top.

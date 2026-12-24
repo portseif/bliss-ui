@@ -29,45 +29,41 @@ import SwiftUI
 final class WindowDragExclusion {
     static let shared = WindowDragExclusion()
 
-    private struct State {
-        weak var window: NSWindow?
+    private struct State: Equatable {
         var hoverCount = 0    // registered no-drag regions currently under the cursor
         var modalDraggable = false
     }
 
+    /// Only the windows with something to remember, so a closed window's entry
+    /// can't pass to a new one at the same address.
     private var states: [ObjectIdentifier: State] = [:]
-
-    private func key(_ window: NSWindow) -> ObjectIdentifier { ObjectIdentifier(window) }
 
     /// Cursor entered a no-drag region in `window`.
     func enterNoDrag(_ window: NSWindow) {
-        var state = states[key(window)] ?? State(window: window)
-        state.window = window
-        state.hoverCount += 1
-        states[key(window)] = state
-        apply(state)
+        update(window) { $0.hoverCount += 1 }
     }
 
     /// Cursor left a no-drag region in `window`.
     func exitNoDrag(_ window: NSWindow) {
-        guard var state = states[key(window)] else { return }
-        state.hoverCount = max(0, state.hoverCount - 1)
-        states[key(window)] = state
-        apply(state)
+        update(window) { $0.hoverCount = max(0, $0.hoverCount - 1) }
     }
 
     /// Forces `window` movable while `draggable` (a modal app sheet is up), so the
     /// backdrop can drag the window even where a no-drag region sits under it.
     func setModalDraggable(_ window: NSWindow, _ draggable: Bool) {
-        var state = states[key(window)] ?? State(window: window)
-        state.window = window
-        state.modalDraggable = draggable
-        states[key(window)] = state
-        apply(state)
+        update(window) { $0.modalDraggable = draggable }
     }
 
-    private func apply(_ state: State) {
-        state.window?.isMovable = state.modalDraggable ? true : (state.hoverCount == 0)
+    /// SwiftUI can call in here while the window is being freed, so keep no
+    /// reference to it: making a weak one at that point aborts the app.
+    private func update(_ window: NSWindow, _ change: (inout State) -> Void) {
+        let key = ObjectIdentifier(window)
+        let previous = states[key] ?? State()
+        var state = previous
+        change(&state)
+        guard state != previous else { return }
+        states[key] = state == State() ? nil : state
+        window.isMovable = state.modalDraggable || state.hoverCount == 0
     }
 }
 
@@ -154,6 +150,11 @@ struct WindowModalDraggable: NSViewRepresentable {
         func apply(active: Bool) {
             self.active = active
             if let window { WindowDragExclusion.shared.setModalDraggable(window, active) }
+        }
+
+        override func viewWillMove(toWindow newWindow: NSWindow?) {
+            if let window { WindowDragExclusion.shared.setModalDraggable(window, false) }
+            super.viewWillMove(toWindow: newWindow)
         }
 
         override func viewDidMoveToWindow() {
