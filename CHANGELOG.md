@@ -4,7 +4,9 @@ All notable changes to BlissUI. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
-Menu sections with quieter spacing: the rows fill their panel, and the headings read as headings.
+## [2.7.9] — 2026-12-24
+
+Menu sections whose rows fill their panel, and text views that keep their own undo.
 
 ### Changed
 
@@ -342,7 +344,8 @@ The first tagged release — the StackMe component set, extracted into a package
 - The library's own strings in 10 languages (de, en, es, fr, it, ja, ko, pt-BR, ru, zh-Hans).
 - `BlissCatalog`, a demo app of every component built on the public API, and `scripts/screenshots.sh`, which regenerates the README images from it.
 
-[Unreleased]: https://github.com/portseif/bliss-ui/compare/2.7.8...HEAD
+[Unreleased]: https://github.com/portseif/bliss-ui/compare/2.7.9...HEAD
+[2.7.9]: https://github.com/portseif/bliss-ui/releases/tag/2.7.9
 [2.7.8]: https://github.com/portseif/bliss-ui/releases/tag/2.7.8
 [2.7.7]: https://github.com/portseif/bliss-ui/releases/tag/2.7.7
 [2.7.6]: https://github.com/portseif/bliss-ui/releases/tag/2.7.6
