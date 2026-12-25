@@ -229,6 +229,8 @@ A value-keyed `.animation(_:value:)` on a big subtree retimes everything that ch
 | A width-only `Color.clear.frame(width:)` is vertically greedy | Pin a height |
 | `"".localizedCaseInsensitiveContains` is false | Guard `query.isEmpty \|\|` before filtering |
 | `Text` in a vertical `ScrollView` expands horizontally | `.lineLimit(nil).fixedSize(horizontal: false, vertical: true)` |
+| `view.window` is nil a turn of the main queue after `makeNSView`, in some windows only | Override `viewDidMoveToWindow`. To set the window's frame, wait one turn after that: SwiftUI sets its own just after the view joins |
+| A `Window` scene that's closed and opened again keeps its `NSWindow` and its views | Only `onDisappear` and `onAppear` run, not `viewDidMoveToWindow` or `.onWindow`: whatever `onDisappear` undoes, `onAppear` has to do again |
 | Singleton panel hide/show race | Clear stored window references synchronously at the start of `hide()`, animate a captured local |
 | Never `hasShadow` with a SwiftUI `.shadow()` on a panel | Stippled double halo |
 | `onKeyPress(.delete)` never fires for Backspace | Backspace arrives as U+007F, SwiftUI's `.delete` is U+0008 — match the internal `KeyEquivalent.backspace` too |

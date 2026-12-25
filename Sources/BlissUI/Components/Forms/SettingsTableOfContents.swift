@@ -457,27 +457,32 @@ final class FormScrollTarget {
     }
 }
 
-/// Walks up from its backing view to the enclosing `NSScrollView` and records
-/// it in the shared target. Placed inside the form's scroll content.
-private struct EnclosingScrollViewBinder: NSViewRepresentable {
+/// Records the enclosing `NSScrollView` in the shared target once its backing
+/// view is in the window, and so in the scroll view: a turn of the main queue
+/// after the view is made can be too soon. Placed inside the form's scroll content.
+struct EnclosingScrollViewBinder: NSViewRepresentable {
     let target: FormScrollTarget
 
-    func makeNSView(context: Context) -> NSView {
-        let view = NSView(frame: .zero)
-        DispatchQueue.main.async { [weak view] in
-            var current = view?.superview
-            while let candidate = current {
-                if let scrollView = candidate as? NSScrollView {
-                    target.scrollView = scrollView
-                    return
-                }
-                current = candidate.superview
-            }
-        }
-        return view
-    }
+    func makeNSView(context: Context) -> BinderView { BinderView(target: target) }
 
-    func updateNSView(_ nsView: NSView, context: Context) {}
+    func updateNSView(_ nsView: BinderView, context: Context) {}
+
+    final class BinderView: NSView {
+        private let target: FormScrollTarget
+
+        init(target: FormScrollTarget) {
+            self.target = target
+            super.init(frame: .zero)
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if window != nil, let enclosingScrollView { target.scrollView = enclosingScrollView }
+        }
+    }
 }
 
 /// A transparent backing view that takes scroll-wheel events landing over its

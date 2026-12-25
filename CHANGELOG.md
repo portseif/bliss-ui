@@ -4,6 +4,15 @@ All notable changes to BlissUI. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Fixed
+
+- `.persistsWindowFrame()` restores and saves the frame of every window. It looked for the window once, and now and then that was before the view was in it, so that window opened at its default size and its frame was never saved.
+- A `Window` scene that is closed and opened again goes on saving its frame. It stopped the first time it closed.
+- A window that is moved or resized during an appearance change stays where it was put. The rebuilt content could move it back to its saved frame.
+- `.globalToast()` and `.appSheetHost()` work in a `Window` scene that is opened again. Its toasts could show in another window, and right-click menus opened behind its sheet.
+- `.onWindow` runs as soon as the view is in its window. It could miss a new window in the same way, until something updated the view.
+- The section list of a `SettingsScrollView` always scrolls its form. In a window that was missed, clicking a section or scrolling over the list did nothing.
+
 ## [2.7.9] — 2026-12-24
 
 Menu sections whose rows fill their panel, and text views that keep their own undo.

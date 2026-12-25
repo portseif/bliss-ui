@@ -629,6 +629,10 @@ private struct AppSheetHostModifier: ViewModifier {
                 windowNumber = window.windowNumber
                 presenter.registerHost(hostID, windowNumber: window.windowNumber)
             }
+            // A `Window` scene that's opened again has the same window.
+            .onAppear {
+                if let windowNumber { presenter.registerHost(hostID, windowNumber: windowNumber) }
+            }
             .onDisappear { presenter.unregisterHost(hostID) }
             // Outermost, so the page and the sheets drawn in the overlay (and
             // sheets they present in turn) all present under this host.

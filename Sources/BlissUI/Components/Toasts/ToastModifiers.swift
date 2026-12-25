@@ -205,6 +205,10 @@ struct GlobalToastModifier: ViewModifier {
                 windowNumber = window.windowNumber
                 toastService.registerHost(hostID, windowNumber: window.windowNumber)
             }
+            // A `Window` scene that's opened again has the same window.
+            .onAppear {
+                if let windowNumber { toastService.registerHost(hostID, windowNumber: windowNumber) }
+            }
             .onDisappear { toastService.unregisterHost(hostID) }
     }
 

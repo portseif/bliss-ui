@@ -12,20 +12,37 @@ import SwiftUI
 struct WindowAccessor: NSViewRepresentable {
     let configure: (NSWindow) -> Void
 
-    func makeNSView(context: Context) -> NSView {
-        let view = NSView()
-        DispatchQueue.main.async {
-            if let window = view.window {
-                configure(window)
-            }
-        }
-        return view
+    func makeNSView(context: Context) -> AccessorView {
+        AccessorView(configure: configure)
     }
 
-    func updateNSView(_ nsView: NSView, context: Context) {
-        DispatchQueue.main.async {
-            if let window = nsView.window {
-                configure(window)
+    func updateNSView(_ nsView: AccessorView, context: Context) {
+        nsView.configure = configure
+        nsView.configureSoon()
+    }
+
+    /// Waits to join its window. Looking a turn of the main queue after the view
+    /// was made can be too soon, and nothing made it look again.
+    final class AccessorView: NSView {
+        var configure: (NSWindow) -> Void
+
+        init(configure: @escaping (NSWindow) -> Void) {
+            self.configure = configure
+            super.init(frame: .zero)
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if window != nil { configureSoon() }
+        }
+
+        /// Once SwiftUI's update is over: `configure` may set state.
+        func configureSoon() {
+            DispatchQueue.main.async {
+                if let window = self.window { self.configure(window) }
             }
         }
     }
