@@ -4,6 +4,10 @@ All notable changes to BlissUI. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+## [2.7.13] — 2026-12-26
+
+Menu shortcuts lose their key caps, and a submenu opened with the keyboard starts on its first row.
+
 ### Changed
 
 - A menu row's shortcut is plain text, a size smaller than the title and quieter. It was a key cap. This goes for `QuickActionMenuItem`'s `shortcut:` and `DisplayRadioRow`'s `keyHint:`; tooltips, search fields and the command palette keep their caps.
@@ -389,7 +393,8 @@ The first tagged release — the StackMe component set, extracted into a package
 - The library's own strings in 10 languages (de, en, es, fr, it, ja, ko, pt-BR, ru, zh-Hans).
 - `BlissCatalog`, a demo app of every component built on the public API, and `scripts/screenshots.sh`, which regenerates the README images from it.
 
-[Unreleased]: https://github.com/portseif/bliss-ui/compare/2.7.12...HEAD
+[Unreleased]: https://github.com/portseif/bliss-ui/compare/2.7.13...HEAD
+[2.7.13]: https://github.com/portseif/bliss-ui/releases/tag/2.7.13
 [2.7.12]: https://github.com/portseif/bliss-ui/releases/tag/2.7.12
 [2.7.11]: https://github.com/portseif/bliss-ui/releases/tag/2.7.11
 [2.7.10]: https://github.com/portseif/bliss-ui/releases/tag/2.7.10
