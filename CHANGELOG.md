@@ -4,6 +4,10 @@ All notable changes to BlissUI. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+## [2.7.12] — 2026-12-26
+
+A sheet title on its own lines up with its icon.
+
 ### Fixed
 
 - A `SheetHeader` with an icon and no subtitle centers its title on the icon. The title sat about 6pt high.
@@ -377,7 +381,8 @@ The first tagged release — the StackMe component set, extracted into a package
 - The library's own strings in 10 languages (de, en, es, fr, it, ja, ko, pt-BR, ru, zh-Hans).
 - `BlissCatalog`, a demo app of every component built on the public API, and `scripts/screenshots.sh`, which regenerates the README images from it.
 
-[Unreleased]: https://github.com/portseif/bliss-ui/compare/2.7.11...HEAD
+[Unreleased]: https://github.com/portseif/bliss-ui/compare/2.7.12...HEAD
+[2.7.12]: https://github.com/portseif/bliss-ui/releases/tag/2.7.12
 [2.7.11]: https://github.com/portseif/bliss-ui/releases/tag/2.7.11
 [2.7.10]: https://github.com/portseif/bliss-ui/releases/tag/2.7.10
 [2.7.9]: https://github.com/portseif/bliss-ui/releases/tag/2.7.9
