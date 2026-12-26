@@ -204,7 +204,7 @@ public struct DisplayRadioRow: View {
     ///   - isOn: Whether this is the group's current choice.
     ///   - isFocused: The menu's arrow-key highlight (its `focusedIndex`).
     ///   - systemImage: An SF Symbol before the title.
-    ///   - keyHint: A shortcut shown trailing as a key cap ("⌘1").
+    ///   - keyHint: A shortcut shown trailing ("⌘1").
     ///   - action: Picks this choice.
     public init(
         _ title: LocalizedStringKey,
@@ -247,7 +247,7 @@ public struct DisplayRadioRow: View {
                 }
                 Spacer(minLength: Spacing.md)
                 if let keyHint {
-                    ShortcutKey(keyHint, compact: true)
+                    MenuKeyHint(keys: keyHint)
                         .accessibilityHidden(true)
                 }
             }

@@ -63,6 +63,18 @@ struct MenuRowChrome: ViewModifier {
     }
 }
 
+/// A menu row's keyboard shortcut: plain text, a size under the title and
+/// quieter, where a `ShortcutKey` would put a cap on every row.
+struct MenuKeyHint: View {
+    let keys: String
+
+    var body: some View {
+        Text(verbatim: keys)
+            .font(Typography.caption)
+            .foregroundStyle(Color.textTertiary)
+    }
+}
+
 // MARK: - Quick Action Fly-out Row
 
 /// Root-menu row that opens a nested submenu (`floatingMenu`) to the trailing
@@ -382,7 +394,7 @@ public struct QuickActionMenuItem: View {
                 }
 
                 if let shortcut {
-                    ShortcutKey(shortcut, compact: true)
+                    MenuKeyHint(keys: shortcut)
                 }
 
                 // A toggle item's check trails the row, with a slot kept

@@ -4,6 +4,10 @@ All notable changes to BlissUI. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Changed
+
+- A menu row's shortcut is plain text, a size smaller than the title and quieter. It was a key cap. This goes for `QuickActionMenuItem`'s `shortcut:` and `DisplayRadioRow`'s `keyHint:`; tooltips, search fields and the command palette keep their caps.
+
 ### Fixed
 
 - A submenu opened with the keyboard starts on its first row. The highlight went on before the rows had their places, so it could land on any of them, and Return would run that one.

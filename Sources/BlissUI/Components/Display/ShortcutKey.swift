@@ -3,10 +3,11 @@
 //  BlissUI
 //
 //  The key cap: a keyboard shortcut in the code face on a small pill, the
-//  same one a search field, a menu row and a command palette show. Filled by
-//  default; `outlined` draws only a hairline, for a key cap set in running
-//  caption text ("esc to cancel"); `floating` sits it on an opaque surface
-//  with a lift, for the held-⌘ hints over a control.
+//  same one a search field, a tooltip and a command palette show (a menu row's
+//  shortcut is plain text). Filled by default; `outlined` draws only a
+//  hairline, for a key cap set in running caption text ("esc to cancel");
+//  `floating` sits it on an opaque surface with a lift, for the held-⌘ hints
+//  over a control.
 //
 //  Its sizes are `BadgeSize`'s: compact is the small pill (16pt), regular the
 //  regular one (20pt), so a key beside a badge sits at the same cap height.
