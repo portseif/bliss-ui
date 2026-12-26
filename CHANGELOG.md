@@ -4,6 +4,10 @@ All notable changes to BlissUI. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+## [2.7.11] — 2026-12-26
+
+Submenus stay beside their row and close when they should, and any menu can leave out its icons.
+
 ### Added
 
 - `showIcons:` on `.blissContextMenu` and `.floatingMenu`. Pass `false` and the menu's rows and their submenus leave out their icons, and the titles move into their place. `QuickActionMenuItem` and `QuickActionFlyoutRow` take it too, for one row.
@@ -369,7 +373,8 @@ The first tagged release — the StackMe component set, extracted into a package
 - The library's own strings in 10 languages (de, en, es, fr, it, ja, ko, pt-BR, ru, zh-Hans).
 - `BlissCatalog`, a demo app of every component built on the public API, and `scripts/screenshots.sh`, which regenerates the README images from it.
 
-[Unreleased]: https://github.com/portseif/bliss-ui/compare/2.7.10...HEAD
+[Unreleased]: https://github.com/portseif/bliss-ui/compare/2.7.11...HEAD
+[2.7.11]: https://github.com/portseif/bliss-ui/releases/tag/2.7.11
 [2.7.10]: https://github.com/portseif/bliss-ui/releases/tag/2.7.10
 [2.7.9]: https://github.com/portseif/bliss-ui/releases/tag/2.7.9
 [2.7.8]: https://github.com/portseif/bliss-ui/releases/tag/2.7.8
