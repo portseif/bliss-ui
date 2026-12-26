@@ -189,6 +189,12 @@ import BlissUI
     }
 
     @Test func contextMenuIsReachable() {
+        _ = Text("Row").blissContextMenu(showIcons: false) {
+            QuickActionMenuItem(title: "Rename", icon: "pencil", showIcons: false) {}
+            QuickActionFlyoutRow(title: "Open in", icon: "folder", showIcons: false, isPresented: .constant(false), onHoverEnter: {}) { Text("Menu") }
+        }
+        _ = Text("x").floatingMenu(isPresented: .constant(false), showIcons: false) { Text("Menu") }
+        _ = Text("x").floatingMenu(isPresented: .constant(false), itemCount: 1, focusedIndex: .constant(nil), showIcons: false) { Text("Menu") }
         _ = Text("Row").blissContextMenu {
             QuickActionMenuItem(title: "Rename", icon: "pencil") {}
             MenuDivider()

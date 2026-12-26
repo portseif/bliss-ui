@@ -17,6 +17,7 @@ import SwiftUI
 
 private struct BlissContextMenuModifier<MenuContent: View>: ViewModifier {
     let isEnabled: Bool
+    let showIcons: Bool
     let menuContent: () -> MenuContent
 
     @ViewBuilder
@@ -28,6 +29,7 @@ private struct BlissContextMenuModifier<MenuContent: View>: ViewModifier {
                         menuContent()
                     }
                     .padding(Spacing.menuPadding)
+                    .environment(\.showsMenuIcons, showIcons)
                 }
             }
         } else {
@@ -53,9 +55,10 @@ extension View {
     /// - Parameters:
     ///   - isEnabled: Off while the row has no actions (loading, read-only):
     ///     a right-click then does nothing.
+    ///   - showIcons: Whether the rows and their submenus draw their icons.
     ///   - content: The rows.
-    public func blissContextMenu<Content: View>(isEnabled: Bool = true, @ViewBuilder _ content: @escaping () -> Content) -> some View {
-        modifier(BlissContextMenuModifier(isEnabled: isEnabled, menuContent: content))
+    public func blissContextMenu<Content: View>(isEnabled: Bool = true, showIcons: Bool = true, @ViewBuilder _ content: @escaping () -> Content) -> some View {
+        modifier(BlissContextMenuModifier(isEnabled: isEnabled, showIcons: showIcons, menuContent: content))
     }
 }
 
@@ -76,10 +79,12 @@ public struct MenuDivider: View {
 // MARK: - Section header
 
 /// A small heading over a group of menu rows ("Open with", the item's name):
-/// tiny capitals in the secondary tone, in line with the rows' icons.
+/// tiny capitals in the secondary tone, in line with the rows' icons, or with
+/// their titles in a menu without icons.
 public struct MenuSectionHeader: View {
     private let title: LocalizedStringKey
     private let topInset: CGFloat
+    @Environment(\.showsMenuIcons) private var showsMenuIcons
 
     /// - Parameter title: Looked up in your app's strings like `Text("…")`;
     ///   pass `.verbatim(name)` for a name that isn't.
@@ -101,7 +106,7 @@ public struct MenuSectionHeader: View {
             .tracking(MenuSectionMetrics.headerTracking)
             .foregroundStyle(.secondary)
             .lineLimit(1)
-            .padding(.horizontal, MenuSectionMetrics.headerInset)
+            .padding(.horizontal, showsMenuIcons ? MenuSectionMetrics.headerInset : MenuRowMetrics.horizontalPadding)
             .padding(.top, topInset)
             .padding(.bottom, Spacing.hairline)
             .frame(maxWidth: .infinity, alignment: .leading)

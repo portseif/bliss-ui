@@ -34,6 +34,24 @@ enum PanelMetrics {
     static let shadowInset: CGFloat = 40
 }
 
+/// A menu's own panel. Every open menu listens for clicks and keys, and AppKit
+/// doesn't say which of them hears an event first, so a menu and its fly-out tell
+/// from each other's panels whose event it is.
+final class MenuPanel: NSPanel {
+    /// Opens beside a row of another menu (`.afterTrailing`).
+    var isFlyout = false
+    /// On its way out, so no longer counted as open.
+    var isClosing = false
+
+    /// Escape is the fly-out's while one is open.
+    var hasOpenFlyout: Bool {
+        childWindows?.contains { child in
+            guard let menu = child as? MenuPanel else { return false }
+            return menu.isFlyout && !menu.isClosing
+        } ?? false
+    }
+}
+
 /// The limits of a floating menu's panel.
 public enum FloatingMenuMetrics {
     /// The tallest a menu gets before it scrolls — long lists (hundreds of
@@ -43,6 +61,30 @@ public enum FloatingMenuMetrics {
     static let minScrollHeight: CGFloat = 120
     /// Clearance kept between a menu and the screen's edge.
     static var screenEdgeMargin: CGFloat { Spacing.sm }
+}
+
+/// Where a fly-out (`.afterTrailing`) lands: beside its row wherever the screen has
+/// room, and never over the menu it came from or above its row like a dropdown.
+enum FlyoutPlacement {
+    /// Whether it opens on the row's leading side, the trailing one being too close
+    /// to the screen's edge.
+    static func opensOnLeadingSide(of row: NSRect, width: CGFloat, xOffset: CGFloat, screen: NSRect) -> Bool {
+        row.maxX + xOffset + width > screen.maxX && row.minX - xOffset - width >= screen.minX
+    }
+
+    /// The menu's frame, moved to the side with room and up or down until it's on screen.
+    static func frame(_ wanted: NSRect, beside row: NSRect, xOffset: CGFloat, screen: NSRect) -> NSRect {
+        var frame = wanted
+        if opensOnLeadingSide(of: row, width: wanted.width, xOffset: xOffset, screen: screen) {
+            frame.origin.x = row.minX - xOffset - wanted.width
+        } else {
+            frame.origin.x = max(min(row.maxX + xOffset, screen.maxX - wanted.width), screen.minX)
+        }
+        let margin = FloatingMenuMetrics.screenEdgeMargin
+        // The top wins when it's taller than the screen.
+        frame.origin.y = min(max(wanted.minY, screen.minY + margin), screen.maxY - margin - wanted.height)
+        return frame
+    }
 }
 
 /// How wide a floating menu is.
@@ -322,6 +364,8 @@ public nonisolated enum FloatingMenuXPosition: Sendable {
     case trailing  // Right edge of menu aligns with right edge of anchor
     /// Menu's LEFT edge sits at the anchor's RIGHT edge — a fly-out to the trailing
     /// side that's independent of the menu's own width (so submenus can auto-width).
+    /// It opens on the anchor's left when the screen has no room on the right, and
+    /// moves up or down to fit instead of flipping to the other side of its anchor.
     case afterTrailing
 }
 
@@ -478,7 +522,7 @@ private struct FloatingMenuAnchor<MenuContent: View>: NSViewRepresentable {
 
         weak var anchorView: NSView?
         var itemCount: Int = 0
-        private var menuWindow: NSPanel?
+        private var menuWindow: MenuPanel?
         private var dismissMonitor: Any?
         private var keyboardMonitor: Any?
         private var windowResignObserver: NSObjectProtocol?
@@ -603,8 +647,11 @@ private struct FloatingMenuAnchor<MenuContent: View>: NSViewRepresentable {
             // Keep the asked-for side when the menu fits there (capped); otherwise
             // take whichever side has more room.
             let wantedHeight = min(contentHeight, maxHeight)
+            let isFlyout = xPosition == .afterTrailing
             let effectiveYPosition: FloatingMenuYPosition
             switch yPosition {
+            case _ where isFlyout:
+                effectiveYPosition = yPosition
             case .below:
                 effectiveYPosition = (wantedHeight <= roomBelow || roomBelow >= roomAbove) ? .below : .above
             case .above:
@@ -612,14 +659,19 @@ private struct FloatingMenuAnchor<MenuContent: View>: NSViewRepresentable {
             }
 
             // A menu taller than its room scrolls inside a capped panel.
-            let heightCap = min(maxHeight, max(effectiveYPosition == .below ? roomBelow : roomAbove, FloatingMenuMetrics.minScrollHeight))
+            // A fly-out has the whole height of the screen.
+            let room = isFlyout ? screenFrame.height - FloatingMenuMetrics.screenEdgeMargin * 2 : effectiveYPosition == .below ? roomBelow : roomAbove
+            let heightCap = min(maxHeight, max(room, FloatingMenuMetrics.minScrollHeight))
             let scrolls = contentHeight > heightCap + Self.sizeTolerance
 
             // The menu at its final size and side (the side sets the entrance's
             // scale anchor).
+            let opensOnLeadingSide = isFlyout && FlyoutPlacement.opensOnLeadingSide(
+                of: NSRect(origin: anchorOriginInScreen, size: anchorFrameInWindow.size), width: contentWidth, xOffset: xOffset, screen: screenFrame
+            )
             let menuView = FloatingMenuContentWrapper(
                 content: content,
-                xPosition: xPosition,
+                xPosition: opensOnLeadingSide ? .trailing : xPosition,
                 yPosition: effectiveYPosition,
                 animationState: animationState,
                 animatesIn: !MenuMotion.opensInstantly,
@@ -649,12 +701,13 @@ private struct FloatingMenuAnchor<MenuContent: View>: NSViewRepresentable {
             let menuFrame = Self.menuFrame(for: placement, menuSize: menuSize)
 
             // Create panel window
-            let panel = NSPanel(
+            let panel = MenuPanel(
                 contentRect: menuFrame,
                 styleMask: [.nonactivatingPanel, .fullSizeContentView],
                 backing: .buffered,
                 defer: false
             )
+            panel.isFlyout = isFlyout
             panel.isOpaque = false
             panel.backgroundColor = .clear
             panel.hasShadow = false  // We draw our own shadow
@@ -685,7 +738,10 @@ private struct FloatingMenuAnchor<MenuContent: View>: NSViewRepresentable {
             //      dismissal. Without this, the parent would swallow the click
             //      and the submenu item would never fire.
             //   3. Click on the anchor button → dismiss + let the click through.
+            //      A fly-out stays open: its row opens it and never closes it.
             //   4. Click anywhere else → dismiss and CONSUME the event (return nil).
+            //      A menu that hangs off another lets it through: that one's own
+            //      row takes the click, or it's outside both and that one closes too.
             dismissMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) {
                 [weak self] event in
                 guard let self = self,
@@ -705,15 +761,18 @@ private struct FloatingMenuAnchor<MenuContent: View>: NSViewRepresentable {
                 if let eventWindow = event.window, eventWindow === anchorView.window {
                     let anchorFrameInWindow = anchorView.convert(anchorView.bounds, to: nil)
                     if anchorFrameInWindow.contains(event.locationInWindow) {
+                        if menuWindow.isFlyout { return event }
                         self.hideMenu()
                         return event
                     }
                 }
 
-                // Case 4: click anywhere else — dismiss and swallow the click
+                // Case 4: click anywhere else — dismiss and swallow the click,
+                // unless it's for the menu this one hangs off
+                let hangsOffMenu = anchorView.window is MenuPanel
                 self.hideMenu()
                 onDismiss()
-                return nil
+                return hangsOffMenu ? event : nil
             }
 
             // Fresh open starts with an empty typeahead query
@@ -721,7 +780,8 @@ private struct FloatingMenuAnchor<MenuContent: View>: NSViewRepresentable {
 
             // Add keyboard monitor for arrow key navigation + type-to-filter
             keyboardMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-                guard let self = self, self.menuWindow != nil else { return event }
+                guard let self = self, let menuWindow = self.menuWindow else { return event }
+                if event.keyCode == 53, menuWindow.hasOpenFlyout { return event }
                 // The highlighted row shows its focus ring after a key press.
                 FocusVisibilityService.shared.noteKeyboardInput()
 
@@ -896,6 +956,13 @@ private struct FloatingMenuAnchor<MenuContent: View>: NSViewRepresentable {
             menuX += placement.xOffset
             let finalMenuY = menuY + placement.yOffset
 
+            if placement.xPosition == .afterTrailing {
+                let content = NSRect(x: menuX, y: finalMenuY, width: menuSize.width, height: menuSize.height).insetBy(dx: shadowPadding, dy: shadowPadding)
+                let row = NSRect(origin: anchorOriginInScreen, size: anchorFrameInWindow.size)
+                return FlyoutPlacement.frame(content, beside: row, xOffset: placement.xOffset, screen: screenFrame)
+                    .insetBy(dx: -shadowPadding, dy: -shadowPadding)
+            }
+
             // Clamp X to keep menu on screen
             let menuContentLeft = menuX + shadowPadding
             let menuContentRight = menuX + shadowPadding + contentWidth
@@ -987,6 +1054,7 @@ private struct FloatingMenuAnchor<MenuContent: View>: NSViewRepresentable {
             panelPlacement = nil
             typeaheadQuery = ""
             guard let panel else { return }
+            panel.isClosing = true
 
             MenuMotion.noteClosing()
 
@@ -1039,6 +1107,7 @@ extension View {
     ///   - yOffset: Additional vertical offset for the menu (positive = up)
     ///   - width: As wide as its rows, as wide as the trigger, or a set width.
     ///   - maxHeight: The tallest the menu gets before its rows scroll.
+    ///   - showIcons: Whether its rows and their submenus draw their icons.
     public func floatingMenu<Content: View>(
         isPresented: Binding<Bool>,
         itemCount: Int,
@@ -1050,6 +1119,7 @@ extension View {
         yOffset: CGFloat = 0,
         width: FloatingMenuWidth = .content,
         maxHeight: CGFloat = FloatingMenuMetrics.maxContentHeight,
+        showIcons: Bool = true,
         onSelect: ((Int) -> Void)? = nil,
         onMoveRight: (() -> Bool)? = nil,
         onMoveLeft: (() -> Bool)? = nil,
@@ -1074,7 +1144,7 @@ extension View {
                 yOffset: yOffset,
                 width: width,
                 maxHeight: maxHeight,
-                menuContent: content
+                menuContent: { content().environment(\.showsMenuIcons, showIcons) }
             )
         )
     }
@@ -1086,6 +1156,7 @@ extension View {
     ///   - yOffset: Additional vertical offset for the menu (positive = up)
     ///   - width: As wide as its rows, as wide as the trigger, or a set width.
     ///   - maxHeight: The tallest the menu gets before its rows scroll.
+    ///   - showIcons: Whether its rows and their submenus draw their icons.
     public func floatingMenu<Content: View>(
         isPresented: Binding<Bool>,
         xPosition: FloatingMenuXPosition = .leading,
@@ -1095,6 +1166,7 @@ extension View {
         yOffset: CGFloat = 0,
         width: FloatingMenuWidth = .content,
         maxHeight: CGFloat = FloatingMenuMetrics.maxContentHeight,
+        showIcons: Bool = true,
         @ViewBuilder content: @escaping () -> Content
     ) -> some View {
         modifier(
@@ -1110,7 +1182,7 @@ extension View {
                 yOffset: yOffset,
                 width: width,
                 maxHeight: maxHeight,
-                menuContent: content
+                menuContent: { content().environment(\.showsMenuIcons, showIcons) }
             )
         )
     }

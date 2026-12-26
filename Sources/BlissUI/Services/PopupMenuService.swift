@@ -20,7 +20,7 @@ import SwiftUI
 public final class PopupMenuService {
     public static let shared = PopupMenuService()
 
-    private var panel: NSPanel?
+    private var panel: MenuPanel?
     /// Drives the open panel's exit (`MenuPresentationMotion`).
     private var animationState: MenuAnimationState?
     private var dismissMonitor: Any?
@@ -60,7 +60,7 @@ public final class PopupMenuService {
         let hostingView = NSHostingView(rootView: wrapped)
         hostingView.setFrameSize(hostingView.fittingSize)
 
-        let panel = NSPanel(
+        let panel = MenuPanel(
             contentRect: NSRect(origin: .zero, size: hostingView.fittingSize),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
@@ -248,13 +248,15 @@ public final class PopupMenuService {
         navigator?.focusFirstRowWhenReady()
     }
 
-    /// Esc closes the popup, like the dropdown menus and sheets. Consumed so it
+    /// Esc closes the popup, like the dropdown menus and sheets, or the fly-out
+    /// while one is open (which closes itself). Consumed so it
     /// doesn't also dismiss whatever is underneath. The other keys drive the
     /// popup's rows (`PopupMenuNavigator`).
     private func installEscapeMonitor() {
         escapeMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown]) { [weak self] event in
-            guard let self, self.panel != nil else { return event }
+            guard let self, let panel = self.panel else { return event }
             if event.keyCode == 53 {
+                if panel.hasOpenFlyout { return event }
                 self.hide()
                 return nil
             }

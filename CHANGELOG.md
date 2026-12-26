@@ -4,6 +4,18 @@ All notable changes to BlissUI. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Added
+
+- `showIcons:` on `.blissContextMenu` and `.floatingMenu`. Pass `false` and the menu's rows and their submenus leave out their icons, and the titles move into their place. `QuickActionMenuItem` and `QuickActionFlyoutRow` take it too, for one row.
+
+### Fixed
+
+- A `QuickActionFlyoutRow`'s submenu stays beside its row. Near the bottom of the screen it opened above the row, and near the right edge it covered the menu it came from. It now moves up to fit, and opens on the left when there's no room on the right. Any `.floatingMenu` at `.afterTrailing` does the same.
+- A click outside a menu with a submenu open closes both. It sometimes closed only the submenu, and a click on another row of the menu could do nothing.
+- Clicking a `QuickActionFlyoutRow` leaves its submenu open. The submenu disappeared, and hovering the row didn't bring it back.
+- With a submenu open, Escape always closes that first. Now and then it closed the whole menu.
+- The first row of a submenu is level with the row that opened it. It sat 2pt low.
+
 ## [2.7.10] — 2026-12-25
 
 Every window gets its saved frame back, and toasts and sheets work in a window that's opened again.

@@ -27,13 +27,16 @@ enum MenuRowMetrics {
     static let cornerRadius: CGFloat = Sizing.radiusDefault
     /// Between rows.
     static let rowSpacing: CGFloat = Spacing.hairline
-    /// How far down a fly-out submenu opens from its row's top.
-    static let flyoutYOffset: CGFloat = 34
+    /// Up from a row's bottom to its fly-out's top, which puts the fly-out's first
+    /// row level with it: the row's height and the menu's inset.
+    static let flyoutYOffset: CGFloat = iconSlot + verticalPadding * 2 + Spacing.menuPadding
 }
 
 extension EnvironmentValues {
     /// Set for the rows of a `MenuSection`, which run to the sides of its panel.
     @Entry var isInMenuSection = false
+    /// A menu's `showIcons`, for its rows and its submenus'.
+    @Entry var showsMenuIcons = true
 }
 
 /// A menu row's inset, fill and focus ring. In a `MenuSection` the rows touch,
@@ -65,13 +68,15 @@ struct MenuRowChrome: ViewModifier {
 /// Root-menu row that opens a nested submenu (`floatingMenu`) to the trailing
 /// side on hover. Leading icon + title + trailing chevron, matching
 /// `QuickActionMenuItem` chrome. The submenu content is supplied by the caller.
-/// `isCustomIcon` draws `icon` as a template asset from the app's catalog.
+/// `isCustomIcon` draws `icon` as a template asset from the app's catalog, and
+/// `showIcons: false` leaves the icons out of the row and its submenu.
 public struct QuickActionFlyoutRow<Items: View>: View {
     let title: LocalizedStringKey
     let icon: String
     var isCustomIcon: Bool = false
     /// The menu's arrow-key highlight.
     var isFocused: Bool = false
+    var showIcons: Bool = true
     @Binding var isPresented: Bool
     let onHoverEnter: () -> Void
     @ViewBuilder let items: () -> Items
@@ -83,12 +88,14 @@ public struct QuickActionFlyoutRow<Items: View>: View {
     @State private var rowID = UUID()
     /// The submenu's own keys, inside a popup.
     @State private var submenuNavigator = PopupMenuNavigator()
+    @Environment(\.showsMenuIcons) private var showsMenuIcons
 
     public init(
         title: LocalizedStringKey,
         icon: String,
         isCustomIcon: Bool = false,
         isFocused: Bool = false,
+        showIcons: Bool = true,
         isPresented: Binding<Bool>,
         onHoverEnter: @escaping () -> Void,
         @ViewBuilder items: @escaping () -> Items
@@ -97,6 +104,7 @@ public struct QuickActionFlyoutRow<Items: View>: View {
         self.icon = icon
         self.isCustomIcon = isCustomIcon
         self.isFocused = isFocused
+        self.showIcons = showIcons
         self._isPresented = isPresented
         self.onHoverEnter = onHoverEnter
         self.items = items
@@ -106,20 +114,22 @@ public struct QuickActionFlyoutRow<Items: View>: View {
 
     public var body: some View {
         HStack(spacing: MenuRowMetrics.iconSpacing) {
-            Group {
-                if isCustomIcon {
-                    Image(icon)
-                        .resizable()
-                        .renderingMode(.template)
-                        .aspectRatio(contentMode: .fit)
-                        .frame(width: MenuRowMetrics.customIconSize, height: MenuRowMetrics.customIconSize)
-                } else {
-                    BlissSymbol(icon)
-                        .font(Typography.caption)
+            if showIcons && showsMenuIcons {
+                Group {
+                    if isCustomIcon {
+                        Image(icon)
+                            .resizable()
+                            .renderingMode(.template)
+                            .aspectRatio(contentMode: .fit)
+                            .frame(width: MenuRowMetrics.customIconSize, height: MenuRowMetrics.customIconSize)
+                    } else {
+                        BlissSymbol(icon)
+                            .font(Typography.caption)
+                    }
                 }
+                .foregroundStyle(.secondary)
+                .frame(width: MenuRowMetrics.iconSlot)
             }
-            .foregroundStyle(.secondary)
-            .frame(width: MenuRowMetrics.iconSlot)
 
             Text(title)
                 .font(Typography.bodySmall)
@@ -169,15 +179,16 @@ public struct QuickActionFlyoutRow<Items: View>: View {
         .onChange(of: isPresented) { _, presented in
             if !presented { navigator?.submenuDidClose(rowID) }
         }
-        // Nested submenu panel, flown out to the trailing side. Offsets push
-        // it just past the row's right edge, roughly top-aligned.
+        // Nested submenu panel, flown out to the trailing side with its first
+        // row level with this one.
         .floatingMenu(
             isPresented: $isPresented,
             xPosition: .afterTrailing,
             yPosition: .below,
             menuGap: 0,
             xOffset: 0,
-            yOffset: MenuRowMetrics.flyoutYOffset
+            yOffset: MenuRowMetrics.flyoutYOffset,
+            showIcons: showIcons && showsMenuIcons
         ) {
             VStack(alignment: .leading, spacing: MenuRowMetrics.rowSpacing) {
                 items()
@@ -196,8 +207,9 @@ public struct QuickActionFlyoutRow<Items: View>: View {
 /// A menu action row: leading icon + title, an optional detail line, a
 /// trailing shortcut or Pro badge, a checkmark for a toggle item, and a red
 /// destructive variant. `isCustomIcon` draws `icon` as a template asset from the
-/// app's catalog; `iconView` takes any view instead. A disabled row greys out
-/// and ignores clicks and the keys.
+/// app's catalog; `iconView` takes any view instead; `showIcons: false` leaves
+/// the icon out, with the title in its place (for a whole menu, set it on the
+/// menu). A disabled row greys out and ignores clicks and the keys.
 public struct QuickActionMenuItem: View {
     let title: LocalizedStringKey
     let iconName: String?
@@ -211,8 +223,10 @@ public struct QuickActionMenuItem: View {
     var isEnabled: Bool = true
     var isChecked: Bool? = nil
     var detail: LocalizedStringKey? = nil
+    var showIcons: Bool = true
     let action: () -> Void
 
+    @Environment(\.showsMenuIcons) private var showsMenuIcons
     @State private var isHovered = false
     @Environment(\.colorScheme) private var colorScheme
     /// Set inside a right-click popup: the keys reach this row through it.
@@ -236,6 +250,7 @@ public struct QuickActionMenuItem: View {
     ///   - isEnabled: A greyed row that ignores clicks and the keys.
     ///   - isChecked: A checkmark at the row's end for a toggle item; nil for an action.
     ///   - detail: A quieter note after the title ("Opens in Safari").
+    ///   - showIcons: Whether the leading icon is drawn.
     ///   - action: What the row does.
     public init(
         title: LocalizedStringKey,
@@ -248,6 +263,7 @@ public struct QuickActionMenuItem: View {
         isEnabled: Bool = true,
         isChecked: Bool? = nil,
         detail: LocalizedStringKey? = nil,
+        showIcons: Bool = true,
         action: @escaping () -> Void
     ) {
         self.title = title
@@ -261,6 +277,7 @@ public struct QuickActionMenuItem: View {
         self.isEnabled = isEnabled
         self.isChecked = isChecked
         self.detail = detail
+        self.showIcons = showIcons
         self.action = action
     }
 
@@ -274,6 +291,7 @@ public struct QuickActionMenuItem: View {
         isEnabled: Bool = true,
         isChecked: Bool? = nil,
         detail: LocalizedStringKey? = nil,
+        showIcons: Bool = true,
         action: @escaping () -> Void
     ) {
         self.title = title
@@ -287,6 +305,7 @@ public struct QuickActionMenuItem: View {
         self.isEnabled = isEnabled
         self.isChecked = isChecked
         self.detail = detail
+        self.showIcons = showIcons
         self.action = action
     }
 
@@ -338,8 +357,10 @@ public struct QuickActionMenuItem: View {
     public var body: some View {
         Button(action: activate) {
             HStack(spacing: MenuRowMetrics.iconSpacing) {
-                iconContent
-                    .frame(width: MenuRowMetrics.iconSlot)
+                if showIcons && showsMenuIcons {
+                    iconContent
+                        .frame(width: MenuRowMetrics.iconSlot)
+                }
 
                 // The detail follows the title on its line, quieter, and gives
                 // way first when the row is short of room. A title that still
@@ -424,4 +445,9 @@ private struct QuickActionMenuRowsPreview: View {
 
 #Preview("Menu rows", traits: .fixedLayout(width: 260, height: 220)) {
     QuickActionMenuRowsPreview()
+}
+
+#Preview("Menu rows without icons", traits: .fixedLayout(width: 260, height: 220)) {
+    QuickActionMenuRowsPreview()
+        .environment(\.showsMenuIcons, false)
 }
