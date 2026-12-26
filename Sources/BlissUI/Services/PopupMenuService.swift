@@ -283,7 +283,6 @@ public final class PopupMenuService {
 @Observable
 final class PopupMenuNavigator {
     struct Row {
-        var minY: CGFloat = 0
         let activate: () -> Void
         /// A fly-out row: opens its submenu and returns that submenu's navigator.
         var openSubmenu: (() -> PopupMenuNavigator)? = nil
@@ -293,30 +292,33 @@ final class PopupMenuNavigator {
     private(set) var focusedRowID: UUID?
 
     @ObservationIgnored private var rows: [UUID: Row] = [:]
+    /// Where each row sits. A row can say so before or after it registers.
+    @ObservationIgnored private var rowPositions: [UUID: CGFloat] = [:]
     /// The fly-out the keys are in, and the row that opened it.
     @ObservationIgnored private var openChild: (navigator: PopupMenuNavigator, rowID: UUID)?
     /// For a fly-out's navigator: the popup's, and the row this fly-out hangs
     /// off, so the pointer moving into the fly-out takes the keys with it.
     @ObservationIgnored weak var parent: PopupMenuNavigator?
     @ObservationIgnored var parentRowID: UUID?
-    /// Opened from the keyboard: highlight the first row once the rows are in.
-    @ObservationIgnored private var focusesFirstRowWhenReady = false
+    /// Opened from the keyboard: the highlight stays on the first row while the
+    /// rows and their positions come in, until a key or the pointer moves it.
+    @ObservationIgnored private var staysOnFirstRow = false
 
     func register(_ id: UUID, row: Row) {
         rows[id] = row
-        guard focusesFirstRowWhenReady else { return }
-        focusesFirstRowWhenReady = false
-        // The rest of the rows and their positions land in this same pass.
-        DispatchQueue.main.async { [weak self] in self?.focusFirstRow() }
+        if staysOnFirstRow { focusFirstRow() }
     }
 
     func updatePosition(_ id: UUID, minY: CGFloat) {
-        rows[id]?.minY = minY
+        rowPositions[id] = minY
+        if staysOnFirstRow { focusFirstRow() }
     }
 
     func unregister(_ id: UUID) {
         rows[id] = nil
+        rowPositions[id] = nil
         if focusedRowID == id { focusedRowID = nil }
+        if staysOnFirstRow { focusFirstRow() }
     }
 
     /// The pointer moved onto a row: the highlight goes with it (so Return runs
@@ -324,6 +326,7 @@ final class PopupMenuNavigator {
     /// keys opened elsewhere is no longer where they are, and inside a fly-out
     /// the keys follow the pointer in. The ring waits for the next key press.
     func notePointerHover(_ id: UUID) {
+        staysOnFirstRow = false
         focusedRowID = id
         if let openChild, openChild.rowID != id { self.openChild = nil }
         if let parent, let parentRowID { parent.adoptOpenChild(self, rowID: parentRowID) }
@@ -351,6 +354,7 @@ final class PopupMenuNavigator {
             }
             return openChild.navigator.handle(event)
         }
+        staysOnFirstRow = false
         let isTab = event.keyCode == 48
         let isShiftTab = isTab && event.modifierFlags.contains(.shift)
         if event.keyCode == 125 || (isTab && !isShiftTab) {
@@ -377,7 +381,7 @@ final class PopupMenuNavigator {
     }
 
     private var orderedRowIDs: [UUID] {
-        rows.sorted { $0.value.minY < $1.value.minY }.map(\.key)
+        rows.keys.sorted { rowPositions[$0, default: 0] < rowPositions[$1, default: 0] }
     }
 
     private func move(by delta: Int) {
@@ -401,15 +405,13 @@ final class PopupMenuNavigator {
     }
 
     func focusFirstRowWhenReady() {
-        if rows.isEmpty {
-            focusesFirstRowWhenReady = true
-        } else {
-            focusFirstRow()
-        }
+        staysOnFirstRow = true
+        focusFirstRow()
     }
 
+    /// Waits for every row's position: until then, any of them could be first.
     private func focusFirstRow() {
-        focusedRowID = orderedRowIDs.first
+        focusedRowID = rows.keys.allSatisfy { rowPositions[$0] != nil } ? orderedRowIDs.first : nil
     }
 }
 

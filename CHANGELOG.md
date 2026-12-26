@@ -4,6 +4,10 @@ All notable changes to BlissUI. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Fixed
+
+- A submenu opened with the keyboard starts on its first row. The highlight went on before the rows had their places, so it could land on any of them, and Return would run that one.
+
 ## [2.7.12] — 2026-12-26
 
 A sheet title on its own lines up with its icon.
