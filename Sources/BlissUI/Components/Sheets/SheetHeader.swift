@@ -112,7 +112,8 @@ public struct SheetHeader: View {
     // MARK: - Body
 
     public var body: some View {
-        HStack(alignment: .top, spacing: Spacing.md) {
+        // A title on its own is centered on its icon; with a subtitle both start at the top.
+        HStack(alignment: icon != nil && subtitle == nil ? .center : .top, spacing: Spacing.md) {
             if let icon {
                 iconBox(icon)
             }

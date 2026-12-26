@@ -4,6 +4,10 @@ All notable changes to BlissUI. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Fixed
+
+- A `SheetHeader` with an icon and no subtitle centers its title on the icon. The title sat about 6pt high.
+
 ## [2.7.11] — 2026-12-26
 
 Submenus stay beside their row and close when they should, and any menu can leave out its icons.
